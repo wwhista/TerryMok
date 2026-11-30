@@ -13,6 +13,7 @@ from typing import Annotated
 import joblib
 import numpy as np
 from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from terrymok.monitoring import Metrics
 
@@ -84,6 +85,11 @@ def create_app(model_path=None, policy_path=None):
 
     app = FastAPI(title="TerryMok inference", version="0.1.0", lifespan=lifespan)
     metrics = Metrics()
+
+    @app.get('/', response_class=HTMLResponse, include_in_schema=False)
+    def demo_page():
+        from terrymok.demo_page import HTML
+        return HTMLResponse(HTML, headers={'Cache-Control': 'no-store'})
 
     @app.middleware("http")
     async def measure(request, call_next):

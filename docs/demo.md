@@ -4,7 +4,32 @@
 
 Use Python 3.12, install the hash-checked development dependencies from the README, then run `python -m terrymok.prepare` and `python -m terrymok.experiment`. These commands download the corpus and produce a trusted local model. Reuse the existing generated artifact when available. Do not load models obtained from strangers.
 
-## Start and demonstrate
+## Browser demo with review flags
+
+After preparation and model selection, generate the validation-selected review policy:
+
+```bash
+python -m terrymok.selective
+```
+
+Activate the project environment. On PowerShell, start the service with:
+
+```powershell
+$env:TERRYMOK_POLICY_PATH = 'reports/selective-validation.json'
+python -m uvicorn terrymok.api:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+On Linux/macOS:
+
+```bash
+TERRYMOK_POLICY_PATH=reports/selective-validation.json python -m uvicorn terrymok.api:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/`. Choose a synthetic Windows or Mac example and click **Classify message**. Try the ambiguous example to inspect a review flag. The page displays the predicted category, decision-score gap (not a probability), model identity, message count and review fraction. Counts refresh after predictions or via **Refresh metrics**. They reset with the server and do not measure accuracy.
+
+The page uses the existing local API, without external assets or browser storage. It does not save a review queue or send notifications. A review flag only suggests checking the prediction; a category remains visible even when review is required. Without the policy environment variable, the page explicitly reports that the review policy is disabled. The policy was selected on validation; these examples are not an independent evaluation. Stop the local service with Ctrl+C after the demonstration.
+
+## Command-line demonstration
 
 ```bash
 python -m uvicorn terrymok.api:create_app --factory --host 127.0.0.1 --port 8000

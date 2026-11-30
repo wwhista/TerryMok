@@ -75,3 +75,13 @@ def test_metrics_count_success_validation_and_server_error(artifact):
         assert metrics["status_classes"] == {"2xx": 1, "3xx": 0, "4xx": 1, "5xx": 1}
         assert metrics["in_flight"] == 0
         assert client.get("/metrics").json()["completed"] == 3
+
+
+def test_demo_page_is_served_without_counting_as_prediction(artifact):
+    with TestClient(create_app(artifact)) as client:
+        response = client.get('/')
+        assert response.status_code == 200
+        assert response.headers['content-type'].startswith('text/html')
+        assert response.headers['cache-control'] == 'no-store'
+        assert 'Route a technical message.' in response.text
+        assert client.get('/metrics').json()['completed'] == 0

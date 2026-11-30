@@ -1,8 +1,8 @@
 # TerryMok
 
-Reproducible classification of English technical messages with TF-IDF and logistic regression. An ML engineering portfolio project covering data separation, baseline evaluation, offline tests, and CI.
+Reproducible classification of English technical messages with TF-IDF and LinearSVC. An ML engineering portfolio project covering leakage-aware data preparation, validation-based model selection, an inference service, monitoring, offline tests, and CI.
 
-**Status:** initial implementation with offline tests and CI on Python 3.11/3.12. Data preparation is implemented and tested; validation model selection is implemented; the selected model has been evaluated on test; a qualitative review of 20 errors is documented.
+**Status:** working local prototype with a browser demo, FastAPI service, optional human-review flags, operational monitoring, and a tested non-root Docker image. The selected model achieved macro-F1 0.7567 on the cleaned historical test split. This is not a production deployment; review-policy quality still needs independent evaluation. See the [five-minute demonstration](docs/demo.md).
 
 ## Problem and data
 
@@ -65,10 +65,9 @@ GitHub Actions runs tests on pushes and pull requests; it also supports manual r
 
 ## Next milestones
 
-- Run and document the first reproducible benchmark, inspect duplicates and classification errors.
-- Add a validation protocol, experiment comparison, and a model card with measured limitations.
-- Add an inference CLI, FastAPI service, container, and latency benchmark.
-- Evaluate a confidence threshold for human review using validation data.
+- Freeze the review policy and evaluate it on a new independently labelled holdout.
+- Add a local human-review workflow with explicit correction and export controls.
+- Package a reproducible release with an image digest and rollback instructions.
 
 Only load trusted local joblib artifacts: deserializing an untrusted model can execute code. No production readiness or achieved quality is claimed at this stage.
 
