@@ -1,0 +1,142 @@
+"""Evaluate a frozen review policy on a separately collected local JSONL holdout."""
+
+import argparse
+import hashlib
+import io
+import json
+import math
+import platform
+from pathlib import Path
+
+import joblib
+import numpy as np
+import sklearn
+from sklearn.dummy import DummyClassifier
+
+from terrymok.api import routing_scores
+from terrymok.audit import fingerprint
+from terrymok.evaluate import evaluate_model
+
+
+def wilson(successes, total):
+    """Two-sided 95% Wilson interval; undefined for an empty denominator."""
+    if total == 0:
+        return None
+    z = 1.959963984540054
+    p = successes / total
+    denominator = 1 + z * z / total
+    center = (p + z * z / (2 * total)) / denominator
+    radius = z * math.sqrt(p * (1 - p) / total + z * z / (4 * total**2)) / denominator
+    return [max(0.0, center - radius), min(1.0, center + radius)]
+
+
+def validate_rows(records, labels, splits):
+    """Reject duplicates and exact normalized overlap before inference."""
+    if not records:
+        raise ValueError("Holdout is empty")
+    prior = {fingerprint(text) for rows in splits.values() for text, _ in rows}
+    seen = set()
+    rows = []
+    for index, record in enumerate(records, 1):
+        if (not isinstance(record, dict) or set(record) != {"text", "label"}
+                or not isinstance(record["text"], str)
+                or not 1 <= len(record["text"].strip()) <= 10000
+                or not isinstance(record["label"], str) or record["label"] not in labels):
+            raise ValueError(f"Invalid holdout row {index}")
+        key = fingerprint(record["text"])
+        if key in seen or key in prior:
+            raise ValueError(f"Duplicate or prior-split overlap at row {index}")
+        seen.add(key)
+        rows.append((record["text"].strip(), labels.index(record["label"])))
+    return rows
+
+
+def evaluate_holdout(artifact, prepared, policy, records, model_digest, data_digest):
+    labels = artifact["labels"]
+    model = artifact["pipeline"]
+    threshold = policy["selected"]["threshold"]
+    if (len(labels) < 3 or any(not isinstance(label, str) for label in labels)
+            or len(set(labels)) != len(labels) or prepared["labels"] != labels
+            or policy["labels"] != labels
+            or list(model.classes_) != list(range(len(labels)))
+            or policy["model_sha256"] != model_digest
+            or policy["prepared_data_sha256"] != data_digest
+            or policy["score"] != "largest minus second-largest decision score"
+            or policy["rule"] != "gap >= threshold; null threshold means review all"
+            or (threshold is not None and (type(threshold) not in (int, float)
+                or not math.isfinite(threshold) or threshold < 0))):
+        raise ValueError("Model, reference data and policy must match the frozen contract")
+    if set(prepared["splits"]) != {"train", "validation", "test"}:
+        raise ValueError("All three reference splits are required")
+    rows = validate_rows(records, labels, prepared["splits"])
+    texts, targets = zip(*rows)
+    predictions, gaps = routing_scores(model, list(texts), len(labels))
+    accepted = np.zeros(len(rows), dtype=bool) if threshold is None else gaps >= threshold
+    correct = predictions == np.asarray(targets)
+
+    def summary(mask):
+        support = int(mask.sum())
+        kept = mask & accepted
+        count = int(kept.sum())
+        successes = int((kept & correct).sum())
+        return {"support": support, "accepted": count, "review": support - count,
+                "coverage": count / support if support else None,
+                "coverage_wilson_95": wilson(count, support),
+                "accepted_errors": count - successes,
+                "accepted_accuracy": successes / count if count else None,
+                "accepted_accuracy_wilson_95": wilson(successes, count)}
+
+    baseline = DummyClassifier(strategy="most_frequent")
+    train = prepared["splits"]["train"]
+    baseline.fit([text for text, _ in train], [target for _, target in train])
+    return {
+        "protocol": "Frozen model and threshold; no fitting or selection on holdout",
+        "labels": labels, "threshold": threshold,
+        "model": evaluate_model(model, rows, labels),
+        "train_majority_baseline": evaluate_model(baseline, rows, labels),
+        "routing": summary(np.ones(len(rows), dtype=bool)),
+        "routing_by_true_class": {label: summary(np.asarray(targets) == i)
+                                  for i, label in enumerate(labels)},
+        "limitation": "Exact overlap check covers prepared splits only, not removed rows or near-duplicates. "
+                      "Independence, annotation quality and representativeness require external review. "
+                      "Wilson intervals assume independent observations and are not simultaneous guarantees.",
+    }
+
+
+def run(input_path, model_path, data_path, policy_path, output_path):
+    paths = [Path(p) for p in (input_path, model_path, data_path, policy_path)]
+    if Path(output_path).resolve() in [p.resolve() for p in paths]:
+        raise ValueError("Output must not overwrite an input")
+    raw, model_bytes, data_bytes, policy_bytes = [p.read_bytes() for p in paths]
+    digest = lambda data: hashlib.sha256(data).hexdigest()
+    records = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+    # Only this project's trusted, locally generated joblib files may be loaded.
+    report = evaluate_holdout(joblib.load(io.BytesIO(model_bytes)),
+                              joblib.load(io.BytesIO(data_bytes)), json.loads(policy_bytes),
+                              records, digest(model_bytes), digest(data_bytes))
+    report.update(model_sha256=digest(model_bytes), prepared_data_sha256=digest(data_bytes),
+                  policy_sha256=digest(policy_bytes), holdout_sha256=digest(raw),
+                  python_version=platform.python_version(), sklearn_version=sklearn.__version__)
+    # Exclusive creation keeps earlier evaluations intact and prevents accidental replacement.
+    with Path(output_path).open("x", encoding="utf-8") as stream:
+        stream.write(json.dumps(report, indent=2, allow_nan=False))
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--model", type=Path, default=Path("artifacts/selected-model.joblib"))
+    parser.add_argument("--reference", type=Path, default=Path("data/prepared.joblib"))
+    parser.add_argument("--policy", type=Path, default=Path("reports/selective-validation.json"))
+    args = parser.parse_args()
+    try:
+        report = run(args.input, args.model, args.reference, args.policy, args.output)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        parser.exit(1, f"Holdout evaluation failed ({type(error).__name__}); no successful report produced.\n")
+    print(json.dumps(report["routing"], indent=2))
+
+
+if __name__ == "__main__":
+    main()

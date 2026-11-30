@@ -69,6 +69,8 @@ GitHub Actions runs tests on pushes and pull requests; it also supports manual r
 - Add a local human-review workflow with explicit correction and export controls.
 - Package a reproducible release with an image digest and rollback instructions.
 
+The [independent evaluation protocol and CLI](docs/holdout.md) now provide frozen-policy evaluation, exact-overlap rejection, a train-majority baseline and Wilson intervals. A new independently annotated dataset is still required; no independent policy-quality result is claimed.
+
 Only load trusted local joblib artifacts: deserializing an untrusted model can execute code. No production readiness or achieved quality is claimed at this stage.
 
 
