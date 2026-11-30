@@ -412,3 +412,22 @@ The HTTP integration test also launches the real collector as a separate Python
 process against Uvicorn, validates two JSON lines and bounded termination, and
 checks that scraping leaves prediction request counters unchanged. Additional
 subprocess tests cover unavailable endpoints and malformed command arguments.
+
+## Prediction command-line client
+
+Start the local API with a trusted model (and optionally a review policy), then:
+
+```powershell
+'{"texts":["Windows driver crashes","Mac memory upgrade"]}' | python -m terrymok.predict
+```
+
+The command reads one JSON object from stdin, validates the API request contract,
+and sends it to `127.0.0.1:8000/predict` (override with `--port`). It prints one JSON
+response with ordered labels and optional review flags and policy identity. It
+checks the response schema and prediction count. Input is bounded to two million
+characters before decoding; the API limits of 32 texts and 10000 characters per
+text still apply. Timeout is ten seconds. Errors print only the exception type to
+stderr and exit 1; invalid ports exit 2. Texts are not written to files or echoed
+in errors. This client requires the API dependencies and running server; it does
+not load serialized models. A review flag remains the caller's responsibility.
+Offline tests include a real HTTP subprocess round trip with synthetic scoring.

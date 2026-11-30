@@ -82,6 +82,13 @@ def test_http_monitoring_warning_and_recovery(tmp_path):
             assert output[1]['interval']['messages'] == 0
             assert output[1]['active_warnings'] == []
             assert fetch()['completed'] == 4
+            prediction = subprocess.run([sys.executable, '-m', 'terrymok.predict', '--port', str(port)],
+                input=json.dumps({'texts': ['short', 'word ' * 25]}),
+                capture_output=True, text=True, timeout=20)
+            assert prediction.returncode == 0, prediction.stderr
+            batch = json.loads(prediction.stdout)
+            assert [p['review_required'] for p in batch['predictions']] == [True, False]
+            assert batch['policy_sha256'] == fetch()['policy_sha256']
         finally:
             server.should_exit = True
             thread.join(timeout=10)
