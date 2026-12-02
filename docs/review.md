@@ -12,8 +12,19 @@ python -m terrymok.review history --id 1
 python -m terrymok.review export --output data/annotated-v1.jsonl
 ```
 
-The `data/` directory must exist. `--db data/another.sqlite` before the subcommand selects another queue. Import validates the complete batch before writing and deduplicates normalized text regardless of case/whitespace. Pending lists are bounded to 100 messages and omit model predictions. Each label operation checks the expected revision and atomically appends a timestamped history record. To correct a completed item, inspect its history and pass its latest revision; stale revisions fail without changing labels or history. Keep one stable category file for the study; category files are supplied by the operator and are not bound to a model automatically.
+The `data/` directory must exist. `--db data/another.sqlite` before the subcommand selects another queue. Import validates the complete batch before writing and deduplicates normalized text regardless of case/whitespace. Pending lists are bounded to 100 messages and omit model predictions. Each label operation checks the expected revision and atomically appends a timestamped history record. To correct a completed item, inspect its history and pass its latest revision; stale revisions fail without changing labels or history. The first successful annotation or web startup binds the category set to the database. Later attempts to change it fail. Existing annotation history must also fit the set. This binding does not identify a model.
 
 Export includes only completed items as `text`/`label` JSONL, suitable for `terrymok.holdout`. Existing output files are never replaced. Repeated exports are snapshots, not additional independent samples. Export prints row count and SHA-256; pending/history deliberately print local text or reviewer metadata, so avoid shared terminal logs. Failed operations return exit code 1 without echoing input. SQLite transactions protect concurrent writers; this is a local CLI workflow, not an authenticated multi-user web service.
 
 For an independent benchmark, follow [the collection protocol](holdout.md): collect independently of predictions, annotate blind, resolve disagreements and check overlap. Selecting only low-confidence messages creates a biased sample and cannot establish general accuracy. This feature does not collect a new corpus, adjudicate labels, retrain models or claim new quality metrics.
+
+
+## Browser workflow
+
+```bash
+python -m terrymok.review_web --labels data/labels.json
+```
+
+Open `http://127.0.0.1:8001/`. Enter a pseudonymous reviewer ID, choose a category, and save. Switch to **Completed / corrections** to revise decisions or view their history. Refresh after saving to update counts and membership; **Next page** loads another 20 items. A conflict requires refreshing and inspecting the latest decision before retrying. Text is rendered as text, never HTML. Reviewer ID is not authentication.
+
+The supported launcher binds only to 127.0.0.1, with no access logs. The application rejects unexpected hosts and cross-origin writes, requires a custom write header, prevents framing and disables response caching. This is a local single-machine tool, not an internet deployment or multi-user authorization system. Do not expose it through a public proxy. The page uses no external assets or browser storage. Imports and exports remain explicit CLI operations. No model predictions are shown during annotation.

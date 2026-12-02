@@ -20,9 +20,24 @@ def database(path):
         with connection:
             connection.execute('CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY, digest TEXT UNIQUE NOT NULL, text TEXT NOT NULL, label TEXT, revision INTEGER NOT NULL DEFAULT 0)')
             connection.execute('CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, item_id INTEGER NOT NULL, revision INTEGER NOT NULL, label TEXT NOT NULL, reviewer TEXT NOT NULL, time TEXT NOT NULL)')
+            connection.execute('CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
         yield connection
     finally:
         connection.close()
+
+
+def bind_labels(connection, labels):
+    if (not isinstance(labels, list) or not labels or
+            any(not isinstance(x, str) or not x.strip() for x in labels) or len(set(labels)) != len(labels)):
+        raise ValueError('Expected unique category names')
+    encoded = json.dumps(sorted(labels))
+    connection.execute('INSERT OR IGNORE INTO metadata(key,value) VALUES (?,?)', ('labels', encoded))
+    stored = connection.execute("SELECT value FROM metadata WHERE key='labels'").fetchone()[0]
+    if stored != encoded:
+        raise ValueError('Queue category mapping is immutable')
+    existing = {row[0] for row in connection.execute('SELECT label FROM events UNION SELECT label FROM items WHERE label IS NOT NULL')}
+    if not existing.issubset(set(labels)):
+        raise ValueError('Existing annotations conflict with category mapping')
 
 
 def ingest(connection, records):
@@ -52,6 +67,7 @@ def annotate(connection, item_id, revision, label, reviewer, labels):
     if label not in labels or not reviewer.strip() or len(reviewer) > 100:
         raise ValueError('Valid category and reviewer identifier required')
     with connection:
+        bind_labels(connection, labels)
         updated = connection.execute('UPDATE items SET label=?,revision=revision+1 WHERE id=? AND revision=?', (label, item_id, revision)).rowcount
         if updated != 1:
             raise ValueError('Unknown item or stale revision; reread before updating')
