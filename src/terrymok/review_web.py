@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from terrymok.holdout import strict_json
-from terrymok.review import annotate, bind_labels, database
+from terrymok.review import annotate, bind_labels, database, require_single
 from terrymok.review_ui import HTML
 
 
@@ -22,12 +22,20 @@ class Decision(BaseModel):
 
 def create_app(db_path, labels):
     with database(db_path) as db, db:
+        db.execute('BEGIN IMMEDIATE')
+        require_single(db)
         bind_labels(db, labels)
     app = FastAPI(title='TerryMok local review')
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
 
     @app.middleware('http')
     async def local_requests(request: Request, call_next):
+        with database(db_path) as db:
+            try:
+                require_single(db)
+            except ValueError:
+                return HTMLResponse('Use the dual-review application', status_code=409,
+                                    headers={'Cache-Control': 'no-store'})
         if request.method not in ('GET', 'HEAD'):
             if request.headers.get('x-review-client') != 'local-ui':
                 return HTMLResponse('Local review header required', status_code=403)
@@ -46,7 +54,12 @@ def create_app(db_path, labels):
 
     @app.get('/items')
     def items(completed: bool = False, after: int = 0):
-        with database(db_path) as db:
+        with database(db_path) as db, db:
+            db.execute('BEGIN')
+            try:
+                require_single(db)
+            except ValueError:
+                raise HTTPException(409, 'Use the dual-review application') from None
             condition = 'IS NOT NULL' if completed else 'IS NULL'
             rows = db.execute(f'SELECT id,text,label,revision FROM items WHERE label {condition} AND id>? ORDER BY id LIMIT 20', (after,)).fetchall()
             counts = dict(db.execute('SELECT CASE WHEN label IS NULL THEN \'pending\' ELSE \'completed\' END, COUNT(*) FROM items GROUP BY 1').fetchall())
@@ -54,7 +67,12 @@ def create_app(db_path, labels):
 
     @app.get('/items/{item_id}/history')
     def history(item_id: int):
-        with database(db_path) as db:
+        with database(db_path) as db, db:
+            db.execute('BEGIN')
+            try:
+                require_single(db)
+            except ValueError:
+                raise HTTPException(409, 'Use the dual-review application') from None
             return [dict(row) for row in db.execute('SELECT revision,label,reviewer,time FROM events WHERE item_id=? ORDER BY revision', (item_id,))]
 
     @app.post('/items/{item_id}')

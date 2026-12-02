@@ -28,7 +28,7 @@ def database(path):
 
 def bind_labels(connection, labels):
     if (not isinstance(labels, list) or not labels or
-            any(not isinstance(x, str) or not x.strip() for x in labels) or len(set(labels)) != len(labels)):
+            any(not isinstance(x, str) or not x.strip() or len(x) > 200 for x in labels) or len(set(labels)) != len(labels)):
         raise ValueError('Expected unique category names')
     encoded = json.dumps(sorted(labels))
     connection.execute('INSERT OR IGNORE INTO metadata(key,value) VALUES (?,?)', ('labels', encoded))
@@ -38,6 +38,11 @@ def bind_labels(connection, labels):
     existing = {row[0] for row in connection.execute('SELECT label FROM events UNION SELECT label FROM items WHERE label IS NOT NULL')}
     if not existing.issubset(set(labels)):
         raise ValueError('Existing annotations conflict with category mapping')
+
+
+def require_single(connection):
+    if connection.execute("SELECT 1 FROM metadata WHERE key='dual_review'").fetchone():
+        raise ValueError('Use the dual-review workflow for this queue')
 
 
 def ingest(connection, records):
@@ -60,13 +65,18 @@ def ingest(connection, records):
 def pending(connection, limit=20):
     if not 1 <= limit <= 100:
         raise ValueError('Limit must be 1..100')
-    return [dict(row) for row in connection.execute('SELECT id,text,revision FROM items WHERE label IS NULL ORDER BY id LIMIT ?', (limit,))]
+    with connection:
+        connection.execute('BEGIN')
+        require_single(connection)
+        return [dict(row) for row in connection.execute('SELECT id,text,revision FROM items WHERE label IS NULL ORDER BY id LIMIT ?', (limit,))]
 
 
 def annotate(connection, item_id, revision, label, reviewer, labels):
     if label not in labels or not reviewer.strip() or len(reviewer) > 100:
         raise ValueError('Valid category and reviewer identifier required')
     with connection:
+        connection.execute('BEGIN IMMEDIATE')
+        require_single(connection)
         bind_labels(connection, labels)
         updated = connection.execute('UPDATE items SET label=?,revision=revision+1 WHERE id=? AND revision=?', (label, item_id, revision)).rowcount
         if updated != 1:
@@ -77,7 +87,10 @@ def annotate(connection, item_id, revision, label, reviewer, labels):
 
 
 def export(connection, path):
-    rows = connection.execute('SELECT text,label FROM items WHERE label IS NOT NULL ORDER BY id').fetchall()
+    with connection:
+        connection.execute('BEGIN')
+        require_single(connection)
+        rows = connection.execute('SELECT text,label FROM items WHERE label IS NOT NULL ORDER BY id').fetchall()
     if not rows:
         raise ValueError('No annotated messages to export')
     content = ''.join(json.dumps(dict(row), ensure_ascii=False) + '\n' for row in rows)
@@ -110,7 +123,10 @@ def main():
             elif args.command == 'pending':
                 result = pending(connection, args.limit)
             elif args.command == 'history':
-                result = [dict(row) for row in connection.execute('SELECT revision,label,reviewer,time FROM events WHERE item_id=? ORDER BY revision', (args.id,))]
+                with connection:
+                    connection.execute('BEGIN')
+                    require_single(connection)
+                    result = [dict(row) for row in connection.execute('SELECT revision,label,reviewer,time FROM events WHERE item_id=? ORDER BY revision', (args.id,))]
             elif args.command == 'label':
                 labels = strict_json(args.labels.read_text(encoding='utf-8'))
                 if not isinstance(labels, list) or not labels or any(not isinstance(x, str) or not x.strip() for x in labels) or len(set(labels)) != len(labels):

@@ -438,3 +438,5 @@ Offline tests include a real HTTP subprocess round trip with synthetic scoring.
 A persistent local SQLite annotation queue supports deduplicated import, blind labelling, revision-checked corrections, audit history and JSONL export. See [the review workflow](docs/review.md). Message storage is explicit; prediction requests are not automatically retained.
 
 Launch the local browser annotation interface with `python -m terrymok.review_web --labels data/labels.json` and open http://127.0.0.1:8001/. The queue now binds its category set and supports browser corrections and history.
+
+For higher-quality annotations, the [independent two-reviewer workflow](docs/dual-review.md) hides each reviewer's answers, routes disagreements to a third adjudicator, preserves immutable decisions and exports only finalized labels. It includes a browser interface and aggregate progress reporting; no independently annotated corpus has been collected yet.

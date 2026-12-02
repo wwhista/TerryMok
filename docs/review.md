@@ -16,7 +16,7 @@ The `data/` directory must exist. `--db data/another.sqlite` before the subcomma
 
 Export includes only completed items as `text`/`label` JSONL, suitable for `terrymok.holdout`. Existing output files are never replaced. Repeated exports are snapshots, not additional independent samples. Export prints row count and SHA-256; pending/history deliberately print local text or reviewer metadata, so avoid shared terminal logs. Failed operations return exit code 1 without echoing input. SQLite transactions protect concurrent writers; this is a local CLI workflow, not an authenticated multi-user web service.
 
-For an independent benchmark, follow [the collection protocol](holdout.md): collect independently of predictions, annotate blind, resolve disagreements and check overlap. Selecting only low-confidence messages creates a biased sample and cannot establish general accuracy. This feature does not collect a new corpus, adjudicate labels, retrain models or claim new quality metrics.
+For an independent benchmark, follow [the collection protocol](holdout.md): collect independently of predictions, annotate blind, resolve disagreements and check overlap. Selecting only low-confidence messages creates a biased sample and cannot establish general accuracy. This single-review mode does not adjudicate labels. Use the separate [two-reviewer and adjudication workflow](dual-review.md) for independent votes; neither mode collects a new corpus, retrains models or claims new quality metrics.
 
 
 ## Browser workflow
