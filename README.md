@@ -432,3 +432,7 @@ stderr and exit 1; invalid ports exit 2. Texts are not written to files or echoe
 in errors. This client requires the API dependencies and running server; it does
 not load serialized models. A review flag remains the caller's responsibility.
 Offline tests include a real HTTP subprocess round trip with synthetic scoring.
+
+## Human review
+
+A persistent local SQLite annotation queue supports deduplicated import, blind labelling, revision-checked corrections, audit history and JSONL export. See [the review workflow](docs/review.md). Message storage is explicit; prediction requests are not automatically retained.
