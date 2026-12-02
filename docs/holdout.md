@@ -12,6 +12,8 @@ Use a new source or time window, respect data permissions, and keep raw messages
 
 Store UTF-8 JSONL in the ignored `data/` directory, one object per line with exactly `text` and `label`. Labels must exactly match model category names. Text must be nonblank and at most 10,000 characters after trimming. For example, this format-only synthetic row is **not evaluation evidence**:
 
+Both input rows and policy JSON reject repeated fields (including escaped equivalent keys) and nonstandard `NaN`/`Infinity` constants before model deserialization. Ambiguous annotations must be corrected explicitly rather than silently accepting the last field value.
+
 ```json
 {"text": "Synthetic Macintosh memory question", "label": "comp.sys.mac.hardware"}
 ```

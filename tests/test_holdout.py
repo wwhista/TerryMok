@@ -6,7 +6,41 @@ import joblib
 import numpy as np
 import pytest
 
-from terrymok.holdout import evaluate_holdout, run, validate_rows, wilson
+from terrymok.holdout import evaluate_holdout, run, strict_json, validate_rows, wilson
+
+
+@pytest.mark.parametrize("raw", [
+    '{"text":"private","text":"replacement","label":"mac"}',
+    '{"selected":{"threshold":1,"threshold":2}}',
+    '{"label":"mac","l\\u0061bel":"windows"}',
+    '{"threshold":NaN}', '{"threshold":Infinity}', '{"threshold":-Infinity}',
+])
+def test_ambiguous_json_rejected_without_echo(raw):
+    with pytest.raises(ValueError) as error:
+        strict_json(raw)
+    assert "private" not in str(error.value)
+
+
+def test_strict_json_preserves_valid_values():
+    assert strict_json('{"selected":{"threshold":null},"labels":["mac"]}') == {
+        "selected": {"threshold": None}, "labels": ["mac"]}
+
+
+@pytest.mark.parametrize("bad_input", [True, False])
+def test_invalid_json_stops_before_deserialization(tmp_path, monkeypatch, bad_input):
+    source, model, data, policy, output = [tmp_path / name for name in
+                                          ("rows", "model", "data", "policy", "output")]
+    source.write_text('{"text":"a","text":"b"}' if bad_input else
+                      '{"text":"new","label":"mac"}')
+    policy.write_text('{}' if bad_input else '{"selected":{"threshold":NaN}}')
+    model.write_bytes(b"not deserialized")
+    data.write_bytes(b"not deserialized")
+    def forbidden_load(*args):
+        pytest.fail("Invalid JSON reached model deserialization")
+    monkeypatch.setattr(joblib, "load", forbidden_load)
+    with pytest.raises(ValueError):
+        run(source, model, data, policy, output)
+    assert not output.exists()
 
 
 class FrozenModel:

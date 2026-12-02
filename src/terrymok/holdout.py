@@ -18,6 +18,22 @@ from terrymok.audit import fingerprint
 from terrymok.evaluate import evaluate_model
 
 
+def strict_json(value):
+    """Reject ambiguous keys and nonstandard numeric constants without echoing input."""
+    def object_pairs(pairs):
+        result = {}
+        for key, item in pairs:
+            if key in result:
+                raise ValueError("Duplicate JSON field")
+            result[key] = item
+        return result
+
+    def invalid_constant(value):
+        raise ValueError("Nonstandard JSON constant")
+
+    return json.loads(value, object_pairs_hook=object_pairs, parse_constant=invalid_constant)
+
+
 def wilson(successes, total):
     """Two-sided 95% Wilson interval; undefined for an empty denominator."""
     if total == 0:
@@ -109,10 +125,11 @@ def run(input_path, model_path, data_path, policy_path, output_path):
         raise ValueError("Output must not overwrite an input")
     raw, model_bytes, data_bytes, policy_bytes = [p.read_bytes() for p in paths]
     digest = lambda data: hashlib.sha256(data).hexdigest()
-    records = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+    records = [strict_json(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+    policy = strict_json(policy_bytes)
     # Only this project's trusted, locally generated joblib files may be loaded.
     report = evaluate_holdout(joblib.load(io.BytesIO(model_bytes)),
-                              joblib.load(io.BytesIO(data_bytes)), json.loads(policy_bytes),
+                              joblib.load(io.BytesIO(data_bytes)), policy,
                               records, digest(model_bytes), digest(data_bytes))
     report.update(model_sha256=digest(model_bytes), prepared_data_sha256=digest(data_bytes),
                   policy_sha256=digest(policy_bytes), holdout_sha256=digest(raw),
