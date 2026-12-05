@@ -107,13 +107,18 @@ def summary(db):
                 'initial_agreement_fraction': agreed / len(pairs) if pairs else None}
 
 
-def export(db, path):
-    settings(db)
-    rows = db.execute('SELECT i.text, COALESCE(r.label,v.label) AS label FROM items i '
+def finalized_rows(db):
+    """Return finalized text/label rows inside the caller's snapshot, if any."""
+    return db.execute('SELECT i.text, COALESCE(r.label,v.label) AS label FROM items i '
                       'JOIN (SELECT item_id,MIN(label) AS label,COUNT(DISTINCT label) AS choices '
                       'FROM votes GROUP BY item_id HAVING COUNT(*)=2) v ON v.item_id=i.id '
                       'LEFT JOIN resolutions r ON r.item_id=i.id WHERE v.choices=1 OR r.item_id IS NOT NULL '
                       'ORDER BY i.id').fetchall()
+
+
+def export(db, path):
+    settings(db)
+    rows = finalized_rows(db)
     if not rows:
         raise ValueError('No finalized annotations')
     content = ''.join(json.dumps(dict(row), ensure_ascii=False) + '\n' for row in rows)

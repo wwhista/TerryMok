@@ -440,3 +440,5 @@ A persistent local SQLite annotation queue supports deduplicated import, blind l
 Launch the local browser annotation interface with `python -m terrymok.review_web --labels data/labels.json` and open http://127.0.0.1:8001/. The queue now binds its category set and supports browser corrections and history.
 
 For higher-quality annotations, the [independent two-reviewer workflow](docs/dual-review.md) hides each reviewer's answers, routes disagreements to a third adjudicator, preserves immutable decisions and exports only finalized labels. It includes a browser interface and aggregate progress reporting; no independently annotated corpus has been collected yet.
+
+An optional [frozen annotation study](docs/annotation-study.md) records the source, sampling plan and annotation instructions before import. It caps imports at the planned unique sample size and packages the complete finalized sample with instructions and checksums for reproducible local evaluation.

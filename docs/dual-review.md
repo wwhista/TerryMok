@@ -8,6 +8,8 @@ This is a local, trusted-operator workflow. Reviewer identifiers are not authent
 
 Use the project Python environment. Create the ignored `data/` directory, a `data/labels.json` array of category names matching your model, and a text-only `data/inbox.jsonl` file as described in [the review guide](review.md). Fix collection, inclusion and annotation rules before reviewing data; follow [the evaluation protocol](holdout.md).
 
+For a versioned collection plan and a complete-sample release, follow [the annotation study guide](annotation-study.md): initialize the queue, freeze the study, then import. Study registration must precede all imports.
+
 ```bash
 python -m terrymok.dual_review --db data/dual-review.sqlite init --labels data/labels.json --reviewers alice bob --adjudicator carol
 python -m terrymok.review --db data/dual-review.sqlite import --input data/inbox.jsonl

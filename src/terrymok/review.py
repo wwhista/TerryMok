@@ -56,9 +56,16 @@ def ingest(connection, records):
         raise ValueError('No messages supplied')
     inserted = 0
     with connection:
+        connection.execute('BEGIN IMMEDIATE')
         for text in texts:
             key = fingerprint(text)
             inserted += connection.execute('INSERT OR IGNORE INTO items(digest,text) VALUES (?,?)', (key, text)).rowcount
+        study = connection.execute("SELECT value FROM metadata WHERE key='annotation_study'").fetchone()
+        if study:
+            expected = json.loads(study[0])['manifest']['expected_rows']
+            total = connection.execute('SELECT COUNT(*) FROM items').fetchone()[0]
+            if total > expected:
+                raise ValueError('Import would exceed the frozen study sample size')
     return {'inserted': inserted, 'duplicates': len(texts) - inserted}
 
 
