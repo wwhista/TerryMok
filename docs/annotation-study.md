@@ -72,15 +72,36 @@ Receipt hashes cover the exact bytes of the other three members; the receipt doe
 
 Keep the ZIP, extracted messages and SQLite database local. The bundle contains raw message text and is not suitable for automatic publication. Retain the database as the source of the original votes, timestamps and adjudication reasons; the exported label pairs do not replace that history.
 
-To evaluate, extract your generated bundle into a **new local directory**, then invoke the existing evaluator explicitly:
+## Verify before extraction or evaluation
+
+Verify the archive before extracting any member. The standalone verifier reads the ZIP without writing files, opening the annotation database or loading a model:
 
 ```bash
+python -m terrymok.verify_study --input reports/study-v1.zip
+```
+
+If the producer supplied the ZIP checksum through an independent trusted channel, pass that expected digest as well. Replace `EXPECTED_DIGEST` with the actual SHA-256 value:
+
+```bash
+python -m terrymok.verify_study --input reports/study-v1.zip --sha256 EXPECTED_DIGEST
+```
+
+Verification requires exactly the four members listed above, strict metadata keys, matching declared hashes for the actual member bytes, valid annotation labels, normalized-text uniqueness, and consistency between the actual rows, annotation counts and frozen plan. It rejects duplicate ZIP entries, extra paths, directories, symlinks and encrypted entries. Only stored and deflate compression are accepted.
+
+The compressed archive and total uncompressed contents are each limited to 64 MiB; no individual member may exceed that uncompressed limit. `study.json` and `receipt.json` are each limited to 128 KiB. `instructions.md` is limited to 400 KiB and 100,000 decoded characters. A release accepted by the producer can still exceed these verifier limits: the release command builds its bundle in memory and uses the study's row-count ceiling, not the same byte limits. Plan study size accordingly; a failed size check does not mean that the verifier accepted the archive's contents.
+
+Success prints only aggregate `study_id`, `rows`, archive `sha256` and `verified_members` (always `4`). Verification failure returns exit code `1` with a generic stderr message that does not echo private contents; invalid command-line arguments return `2`. Do not continue to extraction or evaluation after a failed check.
+
+After successful verification, extract your generated bundle into a **new local directory**, then invoke the existing evaluator explicitly. Run these steps in order, proceeding only when the previous command succeeds:
+
+```bash
+python -m terrymok.verify_study --input reports/study-v1.zip
 python -m zipfile -e reports/study-v1.zip data/study-v1
 python -m terrymok.holdout --input data/study-v1/annotations.jsonl --output reports/study-v1-evaluation.json
 ```
 
-Keep the original bundle unchanged. Check the receipt checksums when transferring or extracting it. The holdout command still requires the trusted local frozen model, reference data and review policy, and still checks exact normalized overlap. Release itself does not test independence or model quality, and it does not guarantee that the holdout command will accept the sample.
+Keep the verified archive unchanged between verification and extraction. Use `--sha256` in this sequence when a trusted expected digest is available. The holdout command still requires the trusted local frozen model, reference data and review policy, and still checks exact normalized overlap. Release and verification do not test independence or model quality, and neither guarantees that the holdout command will accept the sample. Verification adds no dependencies and performs no network requests.
 
 ## What this provenance can and cannot show
 
-The source description, dates and sampling method are operator self-reports. Local checksums detect changes relative to the receipt; they are not signatures or proof of independence, truthful collection dates, distinct human reviewers, or correct labels. Someone with local database or filesystem access can alter the records. The workflow does not audit source licensing, detect near-duplicates or verify that sampling avoided model predictions. Apply the collection and annotation controls in the holdout protocol independently, and report these limitations alongside any eventual result.
+The source description, dates and sampling method are operator self-reports. Internal receipt checks establish consistency within the bundle; someone can replace both content and its recorded hashes. A producer digest received through an independent trusted channel lets `--sha256` detect changes to the archive relative to that expected value. Neither check is a signature or proof of authenticity, independence, truthful collection dates, distinct human reviewers, or correct labels. Someone with local database or filesystem access can alter the records. The workflow does not audit source licensing, detect near-duplicates or verify that sampling avoided model predictions. Apply the collection and annotation controls in the holdout protocol independently, and report these limitations alongside any eventual result.

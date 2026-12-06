@@ -442,3 +442,5 @@ Launch the local browser annotation interface with `python -m terrymok.review_we
 For higher-quality annotations, the [independent two-reviewer workflow](docs/dual-review.md) hides each reviewer's answers, routes disagreements to a third adjudicator, preserves immutable decisions and exports only finalized labels. It includes a browser interface and aggregate progress reporting; no independently annotated corpus has been collected yet.
 
 An optional [frozen annotation study](docs/annotation-study.md) records the source, sampling plan and annotation instructions before import. It caps imports at the planned unique sample size and packages the complete finalized sample with instructions and checksums for reproducible local evaluation.
+
+Before extracting a transferred study, run `python -m terrymok.verify_study --input reports/study-v1.zip`. Add `--sha256` with the producer's trusted archive digest to check that the entire file is unchanged. The command checks bounded ZIP contents, checksums and dataset consistency without extracting files or loading a model; this does not establish label correctness or source independence.
