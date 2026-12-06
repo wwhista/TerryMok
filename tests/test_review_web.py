@@ -10,6 +10,11 @@ def test_web_workflow_and_conflict(tmp_path):
         ingest(db, [{'text':'<script>untrusted</script>'}])
     with TestClient(create_app(path, ['mac','windows'])) as client:
         assert client.get('/').headers['cache-control'] == 'no-store'
+        for route in ('/terms', '/privacy'):
+            legal = client.get(route)
+            assert legal.status_code == 200
+            assert legal.headers['content-type'].startswith('text/html')
+            assert legal.headers['cache-control'] == 'no-store'
         item = client.get('/items').json()['items'][0]
         assert item['revision'] == 0
         decision = {'revision':0,'label':'mac','reviewer':'a'}

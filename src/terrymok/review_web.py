@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from terrymok.holdout import strict_json
 from terrymok.review import annotate, bind_labels, database, require_single
 from terrymok.review_ui import HTML
+from terrymok.site_pages import install_information_pages
 
 
 class Decision(BaseModel):
@@ -26,6 +27,7 @@ def create_app(db_path, labels):
         require_single(db)
         bind_labels(db, labels)
     app = FastAPI(title='TerryMok local review')
+    install_information_pages(app)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
 
     @app.middleware('http')

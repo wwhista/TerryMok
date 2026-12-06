@@ -120,6 +120,14 @@ The response contains `model_sha256` and an ordered `predictions` list, each wit
 
 Set `TERRYMOK_MODEL_PATH` to select another trusted local artifact. SHA-256 identifies the loaded file, not its trustworthiness. The service does not persist request bodies. This is a local demo with no authentication, rate limiting, or reverse-proxy body-size limit. It has a short local HTTP benchmark but has not been publicly deployed; request schema limits apply after JSON parsing. Docker deployment, per-process metrics and timed workload profiles are implemented; production rollout and external monitoring remain future work.
 
+### Browser workbench
+
+Open `http://127.0.0.1:8000/` for the live message workbench. Its input and result panels show a character count, synthetic Windows/Mac/unclear examples, the suggested category and an optional review flag with decision gap. Loading placeholders distinguish an in-flight request from a result; failed requests retain the message and offer **Try again**. Editing the message clears the previous result. **Refresh metrics** reloads process counters and service status.
+
+The method section links to the model card and shows the existing published benchmark separately from the model currently served. Inspect the running artifact digest and review-policy state before comparing outputs. These interface changes introduce no new model-quality or performance measurements. See the [demonstration guide](docs/demo.md) for a complete walkthrough.
+
+The inference, single-review and independent-review applications share **Offer & terms** (`/terms`) and **Data policy** (`/privacy`) pages. They describe the free local demo, current-host inference, explicit annotation storage and operator responsibilities. They do not supply a commercial offer, operator identity or policy for an independently hosted deployment.
+
 ## Local HTTP benchmark
 
 Start the API in one terminal, then run `python -m terrymok.benchmark --port 8000 --requests 200 --concurrency 4` in another. The target is restricted to IPv4 loopback. This sends four fixed synthetic English messages cyclically, one per request. Five serial warmup requests are excluded. The closed-loop thread pool issues a new request after completion, with a fresh urllib HTTP connection each time. End-to-end latency includes connection setup, server processing and response parsing; it excludes time queued before a worker starts.

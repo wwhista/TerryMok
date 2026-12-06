@@ -16,6 +16,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from terrymok.monitoring import Metrics
+from terrymok.site_pages import install_information_pages
 
 Text = Annotated[str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=10000)]
 
@@ -84,6 +85,7 @@ def create_app(model_path=None, policy_path=None):
         yield
 
     app = FastAPI(title="TerryMok inference", version="0.1.0", lifespan=lifespan)
+    install_information_pages(app)
     metrics = Metrics()
 
     @app.get('/', response_class=HTMLResponse, include_in_schema=False)

@@ -4,7 +4,7 @@
 
 Use Python 3.12, install the hash-checked development dependencies from the README, then run `python -m terrymok.prepare` and `python -m terrymok.experiment`. These commands download the corpus and produce a trusted local model. Reuse the existing generated artifact when available. Do not load models obtained from strangers.
 
-## Browser demo with review flags
+## Live browser workbench with review flags
 
 After preparation and model selection, generate the validation-selected review policy:
 
@@ -25,9 +25,23 @@ On Linux/macOS:
 TERRYMOK_POLICY_PATH=reports/selective-validation.json python -m uvicorn terrymok.api:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/`. Choose a synthetic Windows or Mac example and click **Classify message**. Try the ambiguous example to inspect a review flag. The page displays the predicted category, decision-score gap (not a probability), model identity, message count and review fraction. Counts refresh after predictions or via **Refresh metrics**. They reset with the server and do not measure accuracy.
+Open `http://127.0.0.1:8000/`. The workbench places message input beside the model result, followed by live service counters and a method section. Its typography, colors and footer are shared with the annotation workspaces and information pages.
+
+1. Choose **Windows** or **Mac** under **Synthetic examples**, or enter an English technical message. The character counter tracks the input limit. These examples demonstrate the interface; they are not evaluation samples.
+2. Click **Classify message**. The submit button and examples pause while a loading placeholder occupies the result panel. A successful response names and highlights the suggested category, states the review-policy decision and displays the score gap when available. The gap is not a probability.
+3. Try **Unclear text** to inspect how the loaded model and policy handle a short ambiguous input. The output depends on those artifacts; a review flag suggests checking the prediction and does not create an annotation assignment.
+4. Edit the message after a prediction. The old result is cleared so it cannot be mistaken for an answer to the new text. A failed request keeps the input and offers **Try again**; restore the local service before retrying. Empty or whitespace-only input prompts a correction.
+5. Use **Refresh metrics** to reload service status and counters. Counts also refresh after a prediction attempt, reset with the server and do not measure accuracy. When the service cannot be reached, the workbench marks these values unavailable.
+
+Under **Inspect the running model**, check the artifact SHA-256 and whether the review policy is enabled. The method section and model-card link explain the corpus and the existing published benchmark. The table contains fixed historical results, separate from the model currently loaded by the server; the redesigned workbench does not establish a new benchmark.
 
 The page uses the existing local API, without external assets or browser storage. It does not save a review queue or send notifications. A review flag only suggests checking the prediction; a category remains visible even when review is required. Without the policy environment variable, the page explicitly reports that the review policy is disabled. The policy was selected on validation; these examples are not an independent evaluation. Stop the local service with Ctrl+C after the demonstration.
+
+## Demo terms and data handling
+
+Footer links open **Offer & terms** at `/terms` and **Data policy** at `/privacy`. The same pages are available on the inference service, the [single-review workspace](review.md) and the [independent-review workspace](dual-review.md), using each application's own host and port.
+
+These pages describe the free local prototype. Inference text goes to the API on the current host and is not persisted by the prediction application. Explicit annotation imports store text and review records in SQLite; exports create additional local copies. The application has no automatic deletion schedule. A public or commercial deployment must supply its own operator details and applicable service/data terms; the demo pages do not invent them or certify legal compliance.
 
 ## Command-line demonstration
 

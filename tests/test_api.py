@@ -83,5 +83,10 @@ def test_demo_page_is_served_without_counting_as_prediction(artifact):
         assert response.status_code == 200
         assert response.headers['content-type'].startswith('text/html')
         assert response.headers['cache-control'] == 'no-store'
-        assert 'Route a technical message.' in response.text
+        assert 'Live workbench' in response.text
+        for path, heading in [('/terms', 'Demo terms'), ('/privacy', 'Data policy')]:
+            information = client.get(path)
+            assert information.status_code == 200
+            assert information.headers['cache-control'] == 'no-store'
+            assert heading in information.text
         assert client.get('/metrics').json()['completed'] == 0

@@ -19,6 +19,11 @@ def test_sessions_hide_answers_and_bind_identity(tmp_path):
     with TestClient(create_app(path, 'alice')) as a, TestClient(create_app(path, 'bob')) as b, TestClient(create_app(path, 'carol')) as c:
         assert a.get('/').headers['cache-control'] == 'no-store'
         assert a.get('/').headers['x-frame-options'] == 'DENY'
+        for route in ('/terms', '/privacy'):
+            legal = a.get(route)
+            assert legal.status_code == 200
+            assert legal.headers['content-type'].startswith('text/html')
+            assert legal.headers['cache-control'] == 'no-store'
         before = b.get('/items').json()
         assert a.post('/items/1', json={'label': 'mac'}).status_code == 403
         assert a.post('/items/1', json={'label': 'mac'}, headers={**headers, 'Origin': 'https://other.example'}).status_code == 403

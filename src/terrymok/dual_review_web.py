@@ -12,6 +12,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from terrymok.dual_review import assignments, resolve, settings, vote
 from terrymok.dual_review_ui import HTML
 from terrymok.review import database
+from terrymok.site_pages import install_information_pages
 
 
 class Decision(BaseModel):
@@ -31,6 +32,7 @@ def create_app(db_path, reviewer):
     else:
         raise ValueError("Session identity is not assigned to this queue")
     app = FastAPI(title="TerryMok independent review")
+    install_information_pages(app)
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
     )
