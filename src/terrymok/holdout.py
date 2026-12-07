@@ -1,4 +1,4 @@
-"""Evaluate a frozen review policy on a separately collected local JSONL holdout."""
+"""Evaluate a frozen review policy on local JSONL or a verified annotation study."""
 
 import argparse
 import hashlib
@@ -6,6 +6,8 @@ import io
 import json
 import math
 import platform
+import zipfile
+import zlib
 from pathlib import Path
 
 import joblib
@@ -119,21 +121,39 @@ def evaluate_holdout(artifact, prepared, policy, records, model_digest, data_dig
     }
 
 
-def run(input_path, model_path, data_path, policy_path, output_path):
+def run(input_path, model_path, data_path, policy_path, output_path, *,
+        study_bundle=False, expected_sha256=None):
+    if expected_sha256 is not None and not study_bundle:
+        raise ValueError("An expected archive digest requires a study bundle")
     paths = [Path(p) for p in (input_path, model_path, data_path, policy_path)]
     if Path(output_path).resolve() in [p.resolve() for p in paths]:
         raise ValueError("Output must not overwrite an input")
-    raw, model_bytes, data_bytes, policy_bytes = [p.read_bytes() for p in paths]
     digest = lambda data: hashlib.sha256(data).hexdigest()
-    records = [strict_json(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+    verified = None
+    if study_bundle:
+        # Local import avoids a cycle through study's shared strict JSON parser.
+        from terrymok.verify_study import load_verified_study
+        verified = load_verified_study(paths[0], expected_sha256)
+        records = verified.records
+        holdout_digest = verified.annotations_sha256
+    else:
+        raw = paths[0].read_bytes()
+        # U+2028 inside a JSON string is content, not a JSONL row delimiter.
+        records = [strict_json(line) for line in raw.decode("utf-8").split('\n') if line.strip()]
+        holdout_digest = digest(raw)
+    model_bytes, data_bytes, policy_bytes = [p.read_bytes() for p in paths[1:]]
     policy = strict_json(policy_bytes)
+    if verified is not None and set(verified.labels) != set(policy['labels']):
+        raise ValueError("Study labels must match the frozen policy vocabulary")
     # Only this project's trusted, locally generated joblib files may be loaded.
-    report = evaluate_holdout(joblib.load(io.BytesIO(model_bytes)),
-                              joblib.load(io.BytesIO(data_bytes)), policy,
+    artifact = joblib.load(io.BytesIO(model_bytes))
+    report = evaluate_holdout(artifact, joblib.load(io.BytesIO(data_bytes)), policy,
                               records, digest(model_bytes), digest(data_bytes))
     report.update(model_sha256=digest(model_bytes), prepared_data_sha256=digest(data_bytes),
-                  policy_sha256=digest(policy_bytes), holdout_sha256=digest(raw),
+                  policy_sha256=digest(policy_bytes), holdout_sha256=holdout_digest,
                   python_version=platform.python_version(), sklearn_version=sklearn.__version__)
+    if verified is not None:
+        report['study_bundle'] = verified.provenance
     # Exclusive creation keeps earlier evaluations intact and prevents accidental replacement.
     with Path(output_path).open("x", encoding="utf-8") as stream:
         stream.write(json.dumps(report, indent=2, allow_nan=False))
@@ -142,15 +162,22 @@ def run(input_path, model_path, data_path, policy_path, output_path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", required=True, type=Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--input", type=Path, help="UTF-8 annotation JSONL")
+    source.add_argument("--study-bundle", type=Path, help="Verify and evaluate a study ZIP without extraction")
+    parser.add_argument("--sha256", help="Expected study archive SHA-256 from a trusted source")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--model", type=Path, default=Path("artifacts/selected-model.joblib"))
     parser.add_argument("--reference", type=Path, default=Path("data/prepared.joblib"))
     parser.add_argument("--policy", type=Path, default=Path("reports/selective-validation.json"))
     args = parser.parse_args()
+    if args.sha256 is not None and args.study_bundle is None:
+        parser.error("--sha256 requires --study-bundle")
     try:
-        report = run(args.input, args.model, args.reference, args.policy, args.output)
-    except (OSError, ValueError, KeyError, TypeError) as error:
+        report = run(args.study_bundle or args.input, args.model, args.reference, args.policy, args.output,
+                     study_bundle=args.study_bundle is not None, expected_sha256=args.sha256)
+    except (OSError, ValueError, KeyError, TypeError, EOFError, zipfile.BadZipFile,
+            RuntimeError, NotImplementedError, RecursionError, zlib.error) as error:
         parser.exit(1, f"Holdout evaluation failed ({type(error).__name__}); no successful report produced.\n")
     print(json.dumps(report["routing"], indent=2))
 

@@ -24,8 +24,20 @@ Using the project environment and trusted locally generated model/reference arti
 python -m terrymok.holdout --input data/new-holdout.jsonl --output reports/new-holdout-evaluation.json
 ```
 
+Alternatively, evaluate a completed [annotation-study bundle](annotation-study.md) directly:
+
+```bash
+python -m terrymok.holdout --study-bundle reports/study-v1.zip --output reports/study-v1-evaluation.json
+```
+
+The command verifies the ZIP once in memory, then evaluates records from the same verified bytes without extracting files or reopening the archive. It inherits the standalone verifier's member, metadata, checksum and size checks, including the 64 MiB archive and total uncompressed limits. Add `--sha256 EXPECTED_DIGEST` to compare against an archive digest received through an independent trusted channel. `--input` and `--study-bundle` are mutually exclusive; `--sha256` is only accepted with `--study-bundle`.
+
+The bundle receipt must declare the same complete label set as the frozen model and policy. Ordering may differ, and individual categories may have no actual rows in the sample. A receipt that omits an unused model category or adds another category is rejected. This does not change model/reference identity checks, overlap rejection or the frozen-model evaluation protocol. No refitting or threshold selection occurs.
+
 The command rejects normalized duplicates within the new set and exact overlap with prepared train, validation or test data. It checks model/policy/reference identities and class mapping before inference. The check does not cover discarded corpus rows, near-duplicates, source provenance or annotation independence; review those separately. A matching checksum is an identity check, not proof of independence. Only load trusted project-generated joblib artifacts.
 
 The aggregate report contains model and train-majority baseline accuracy, macro-F1, confusion matrix and per-class metrics; fixed-policy coverage, accepted errors and accepted accuracy overall and by true class; 95% Wilson intervals for proportions; and artifact/input hashes and software versions. It contains no message text or per-message hashes. Missing denominators are null. Intervals assume independent observations; correlated threads or sources violate that assumption. Per-class intervals are not simultaneous confidence bounds. Review rate is not accuracy, and accepted accuracy excludes rejected messages.
+
+For a study bundle, `holdout_sha256` hashes the raw `annotations.jsonl` member. The additional `study_bundle` object records `study_id`, `rows`, archive `sha256`, `verified_members`, and exact-member `study_sha256`, `instructions_sha256` and `receipt_sha256`. Raw manifest and instruction content is not copied into the report. These hashes link the evaluation to the verified input; they do not prove authenticity, independence, truthful provenance or correct labels. Data, bundles and model artifacts remain local.
 
 Output is created exclusively: an existing report is never replaced. Input paths cannot be used as output. Keep reports local until their aggregate contents have been reviewed for publication. Do not tune using the resulting evaluation; any subsequent policy selection requires a separate future evaluation set.

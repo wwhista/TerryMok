@@ -6,6 +6,7 @@ import stat
 import sys
 import zipfile
 import zlib
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
@@ -18,6 +19,16 @@ MAX_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
 MEMBER_LIMITS = {'annotations.jsonl': MAX_UNCOMPRESSED_BYTES,
                  'instructions.md': 400 * 1024,
                  'study.json': 128 * 1024, 'receipt.json': 128 * 1024}
+
+
+@dataclass(frozen=True)
+class VerifiedStudy:
+    """Validated records and provenance from one bounded archive read."""
+
+    records: list[dict] = field(repr=False)
+    labels: list[str]
+    annotations_sha256: str
+    provenance: dict
 
 
 def require(condition):
@@ -55,7 +66,8 @@ def load_members(raw):
     return payloads
 
 
-def verify(path, expected_sha256=None):
+def load_verified_study(path, expected_sha256=None) -> VerifiedStudy:
+    """Return records from the verified bytes without extracting or reopening."""
     if expected_sha256 is not None:
         require(sha256_string(expected_sha256))
     with Path(path).open('rb') as stream:
@@ -87,7 +99,7 @@ def verify(path, expected_sha256=None):
     require(isinstance(labels, list) and bool(labels))
     require(all(isinstance(label, str) and label.strip() and len(label) <= 200 for label in labels))
     require(len(labels) == len(set(labels)))
-    labels = set(labels)
+    label_set = set(labels)
     keys(receipt['members'], set(MEMBER_LIMITS) - {'receipt.json'})
     for name, metadata in receipt['members'].items():
         keys(metadata, ('bytes', 'sha256'))
@@ -99,16 +111,33 @@ def verify(path, expected_sha256=None):
         lines.pop()
     require(len(lines) == receipt['row_count'])
     seen = set()
+    records = []
     for line in lines:
         record = strict_json(line)
         keys(record, ('text', 'label'))
         require(isinstance(record['text'], str) and 1 <= len(record['text'].strip()) <= 10000)
-        require(isinstance(record['label'], str) and record['label'] in labels)
+        require(isinstance(record['label'], str) and record['label'] in label_set)
         key = fingerprint(record['text'])
         require(key not in seen)
         seen.add(key)
-    return {'study_id': receipt['study_id'], 'rows': len(lines),
-            'sha256': archive_digest, 'verified_members': len(payloads)}
+        records.append(record)
+    provenance = {
+        'study_id': receipt['study_id'], 'rows': len(records),
+        'sha256': archive_digest, 'verified_members': len(payloads),
+        'study_sha256': digest(payloads['study.json']),
+        'instructions_sha256': digest(payloads['instructions.md']),
+        'receipt_sha256': digest(payloads['receipt.json']),
+    }
+    return VerifiedStudy(records=records, labels=labels,
+                         annotations_sha256=digest(payloads['annotations.jsonl']),
+                         provenance=provenance)
+
+
+def verify(path, expected_sha256=None):
+    """Preserve the aggregate-only verification API and CLI response."""
+    study = load_verified_study(path, expected_sha256)
+    return {key: study.provenance[key]
+            for key in ('study_id', 'rows', 'sha256', 'verified_members')}
 
 
 def main():

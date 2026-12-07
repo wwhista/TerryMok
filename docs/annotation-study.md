@@ -72,7 +72,7 @@ Receipt hashes cover the exact bytes of the other three members; the receipt doe
 
 Keep the ZIP, extracted messages and SQLite database local. The bundle contains raw message text and is not suitable for automatic publication. Retain the database as the source of the original votes, timestamps and adjudication reasons; the exported label pairs do not replace that history.
 
-## Verify before extraction or evaluation
+## Verify or evaluate the bundle directly
 
 Verify the archive before extracting any member. The standalone verifier reads the ZIP without writing files, opening the annotation database or loading a model:
 
@@ -92,15 +92,17 @@ The compressed archive and total uncompressed contents are each limited to 64 Mi
 
 Success prints only aggregate `study_id`, `rows`, archive `sha256` and `verified_members` (always `4`). Verification failure returns exit code `1` with a generic stderr message that does not echo private contents; invalid command-line arguments return `2`. Do not continue to extraction or evaluation after a failed check.
 
-After successful verification, extract your generated bundle into a **new local directory**, then invoke the existing evaluator explicitly. Run these steps in order, proceeding only when the previous command succeeds:
+For evaluation, pass the study ZIP directly to the holdout command. It verifies the archive once in memory and evaluates records parsed from those same verified bytes, without extracting files or reopening the archive:
 
 ```bash
-python -m terrymok.verify_study --input reports/study-v1.zip
-python -m zipfile -e reports/study-v1.zip data/study-v1
-python -m terrymok.holdout --input data/study-v1/annotations.jsonl --output reports/study-v1-evaluation.json
+python -m terrymok.holdout --study-bundle reports/study-v1.zip --output reports/study-v1-evaluation.json
 ```
 
-Keep the verified archive unchanged between verification and extraction. Use `--sha256` in this sequence when a trusted expected digest is available. The holdout command still requires the trusted local frozen model, reference data and review policy, and still checks exact normalized overlap. Release and verification do not test independence or model quality, and neither guarantees that the holdout command will accept the sample. Verification adds no dependencies and performs no network requests.
+Add `--sha256 EXPECTED_DIGEST` when a trusted expected archive digest is available. `--study-bundle` and the existing JSONL `--input` option are mutually exclusive; the holdout command accepts `--sha256` only with a study bundle. A separate verifier invocation remains useful for inspection, but direct bundle evaluation always performs its own bounded verification using the limits above.
+
+The receipt's complete label set must equal the frozen model/policy vocabulary. Label order may differ, and a class may be absent from the sample's actual records, but its category must still be declared in the receipt. The holdout command still requires trusted local frozen model, reference data and review-policy artifacts. It checks their contract and exact normalized overlap before inference, without refitting or selecting a new threshold.
+
+The aggregate evaluation report identifies the exact `annotations.jsonl` bytes in `holdout_sha256`. Its `study_bundle` field contains `study_id`, `rows`, archive `sha256`, `verified_members`, `study_sha256`, `instructions_sha256` and `receipt_sha256`. These member hashes cover the raw verified bytes; the report does not include raw manifests, instructions or message text. Keep data, models and bundles local and review aggregate reports before publication. Release and verification do not establish independence or label quality, and neither guarantees that the holdout command will accept the sample. The direct path adds no dependencies or network requests.
 
 ## What this provenance can and cannot show
 
