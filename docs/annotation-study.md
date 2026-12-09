@@ -125,3 +125,16 @@ In PowerShell, `(Get-FileHash -Algorithm SHA256 -LiteralPath artifacts/selected-
 Version 2 requires all three hashes. Release preserves them in `study.json`; verification validates them, and direct `holdout --study-bundle` evaluation compares all three against the exact artifact bytes before deserialization. A mismatch fails without producing a report. A successful report includes the checked object at `study_bundle.evaluation`, alongside the existing artifact hashes. No flag bypasses this comparison on the bundle path.
 
 Version 1 bundles remain supported but have no preregistered artifact binding and no `study_bundle.evaluation` field. A frozen plan cannot be upgraded or have its hashes changed, even before import; start a new study queue for a new plan. Plain JSONL evaluation has no study provenance and cannot enforce these bindings. Removing provenance or rewriting a bundle is not a valid continuation of the original study. Keep a trusted archive digest and review the collection protocol: binding is not proof of authenticity, independence or truthful collection dates.
+
+## Prepare bindings from local artifacts
+
+To avoid copying hashes manually, fill out the version 1 collection-plan template as a **new draft**, then run:
+
+```bash
+python -m terrymok.prepare_study --manifest data/study-draft.json --output data/study-bound.json
+python -m terrymok.study --db data/dual-review.sqlite freeze --manifest data/study-bound.json --instructions data/instructions.md
+```
+
+Run the freeze command only if preparation succeeds. Preparation defaults to `artifacts/selected-model.joblib`, `data/prepared.joblib` and `reports/selective-validation.json`; override them with `--model`, `--reference` and `--policy`. It streams artifact hashes without deserialization, validates the policy's declared model/reference identities, category vocabulary format, score rule and threshold, and writes a version 2 plan exclusively. Existing files and input paths are never overwritten. Version 2 input is rejected so this helper cannot silently replace existing bindings. It does not open a queue or freeze a study automatically; inspect the plan before the explicit freeze step.
+
+The original collection descriptions are preserved in the local output. Standard output contains only study ID, schema version and the output checksum; failures return exit code 1 without echoing private contents. Only use trusted local artifacts. These checks do not inspect the serialized model's classes or the reference splits, establish artifact trust, or prove independence. Holdout evaluation still performs the full runtime contract and overlap checks, and rechecks the exact bytes against the frozen hashes. A changed artifact needs a new documented study, not a rewritten old plan.
