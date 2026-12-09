@@ -15,6 +15,7 @@ from terrymok.review import database
 
 FIELDS = {'schema_version', 'study_id', 'source', 'collection_period',
           'sampling_protocol', 'annotation_version', 'expected_rows'}
+EVALUATION_FIELDS = {'model_sha256', 'policy_sha256', 'prepared_data_sha256'}
 
 
 def digest(content):
@@ -26,10 +27,19 @@ def json_bytes(value):
 
 
 def validate_manifest(manifest):
-    if not isinstance(manifest, dict) or set(manifest) != FIELDS:
-        raise ValueError('Manifest must contain exactly the documented fields')
-    if type(manifest['schema_version']) is not int or manifest['schema_version'] != 1:
+    if not isinstance(manifest, dict):
+        raise ValueError('Manifest must be an object')
+    version = manifest.get('schema_version')
+    if type(version) is not int or version not in (1, 2):
         raise ValueError('Unsupported study schema')
+    if set(manifest) != FIELDS | ({'evaluation'} if version == 2 else set()):
+        raise ValueError('Manifest must contain exactly the documented fields')
+    if version == 2:
+        evaluation = manifest['evaluation']
+        if (not isinstance(evaluation, dict) or set(evaluation) != EVALUATION_FIELDS
+                or any(not isinstance(value, str) or re.fullmatch(r'[0-9a-f]{64}', value) is None
+                       for value in evaluation.values())):
+            raise ValueError('Evaluation requires exact lowercase SHA-256 artifact digests')
     if (type(manifest['expected_rows']) is not int
             or not 1 <= manifest['expected_rows'] <= 100000):
         raise ValueError('Study size must be an integer from 1 to 100000')

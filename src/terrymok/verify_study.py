@@ -29,6 +29,7 @@ class VerifiedStudy:
     labels: list[str]
     annotations_sha256: str
     provenance: dict
+    evaluation: dict | None = None
 
 
 def require(condition):
@@ -130,7 +131,7 @@ def load_verified_study(path, expected_sha256=None) -> VerifiedStudy:
     }
     return VerifiedStudy(records=records, labels=labels,
                          annotations_sha256=digest(payloads['annotations.jsonl']),
-                         provenance=provenance)
+                         provenance=provenance, evaluation=study['manifest'].get('evaluation'))
 
 
 def verify(path, expected_sha256=None):

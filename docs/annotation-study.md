@@ -26,9 +26,9 @@ Do not import messages yet. Create `data/study.json` using exactly these fields.
 }
 ```
 
-`schema_version` must be the integer `1`. `study_id` must match `[a-z0-9][a-z0-9_-]{0,63}`. The four descriptive fields must be nonblank strings of at most 4,000 characters each. `expected_rows` must be an integer from 1 to 100,000, not a string or boolean. The example value `100` is not a sample-size recommendation. Plan the final number of unique imported messages, accounting for the queue's normalized-text deduplication.
+`schema_version` is integer `1` for legacy plans or `2` for artifact-bound evaluations (recommended for new evaluation studies). `study_id` must match `[a-z0-9][a-z0-9_-]{0,63}`. The four descriptive fields must be nonblank strings of at most 4,000 characters each. `expected_rows` must be an integer from 1 to 100,000, not a string or boolean. The example value `100` is not a sample-size recommendation. Plan the final number of unique imported messages, accounting for the queue's normalized-text deduplication.
 
-Write `data/instructions.md` as nonblank UTF-8 text of at most 100,000 characters. Include category definitions, borderline cases, permitted evidence, how reviewers should work independently, and how the adjudicator resolves disagreements. Resolve how unsupported topics are handled in the sampling plan before import; the queue does not provide an exclusion label or a mechanism to discard difficult cases after seeing votes. Record the frozen model/policy identities separately when the study is intended for their evaluation, following [the holdout protocol](holdout.md).
+Write `data/instructions.md` as nonblank UTF-8 text of at most 100,000 characters. Include category definitions, borderline cases, permitted evidence, how reviewers should work independently, and how the adjudicator resolves disagreements. Resolve how unsupported topics are handled in the sampling plan before import; the queue does not provide an exclusion label or a mechanism to discard difficult cases after seeing votes. Use the version 2 artifact binding below when the study is intended for evaluation, following [the holdout protocol](holdout.md).
 
 Freeze both files:
 
@@ -107,3 +107,21 @@ The aggregate evaluation report identifies the exact `annotations.jsonl` bytes i
 ## What this provenance can and cannot show
 
 The source description, dates and sampling method are operator self-reports. Internal receipt checks establish consistency within the bundle; someone can replace both content and its recorded hashes. A producer digest received through an independent trusted channel lets `--sha256` detect changes to the archive relative to that expected value. Neither check is a signature or proof of authenticity, independence, truthful collection dates, distinct human reviewers, or correct labels. Someone with local database or filesystem access can alter the records. The workflow does not audit source licensing, detect near-duplicates or verify that sampling avoided model predictions. Apply the collection and annotation controls in the holdout protocol independently, and report these limitations alongside any eventual result.
+
+## Bind the evaluation before collection (schema version 2)
+
+For a new evaluation study, set `schema_version` to `2` in the template above and add exactly this `evaluation` object. Replace the placeholders with SHA-256 digests of the trusted local files before freezing:
+
+```json
+"evaluation": {
+  "model_sha256": "REPLACE_WITH_64_LOWERCASE_HEX_CHARACTERS",
+  "policy_sha256": "REPLACE_WITH_64_LOWERCASE_HEX_CHARACTERS",
+  "prepared_data_sha256": "REPLACE_WITH_64_LOWERCASE_HEX_CHARACTERS"
+}
+```
+
+In PowerShell, `(Get-FileHash -Algorithm SHA256 -LiteralPath artifacts/selected-model.joblib).Hash.ToLowerInvariant()` computes the model digest. Repeat for `reports/selective-validation.json` and `data/prepared.joblib`. These are exact file-byte identities, including policy JSON formatting. Hashing does not load serialized artifacts. Freeze the completed plan with the existing command before importing any messages. The freeze validates digest syntax, not the existence, trust or compatibility of those files.
+
+Version 2 requires all three hashes. Release preserves them in `study.json`; verification validates them, and direct `holdout --study-bundle` evaluation compares all three against the exact artifact bytes before deserialization. A mismatch fails without producing a report. A successful report includes the checked object at `study_bundle.evaluation`, alongside the existing artifact hashes. No flag bypasses this comparison on the bundle path.
+
+Version 1 bundles remain supported but have no preregistered artifact binding and no `study_bundle.evaluation` field. A frozen plan cannot be upgraded or have its hashes changed, even before import; start a new study queue for a new plan. Plain JSONL evaluation has no study provenance and cannot enforce these bindings. Removing provenance or rewriting a bundle is not a valid continuation of the original study. Keep a trusted archive digest and review the collection protocol: binding is not proof of authenticity, independence or truthful collection dates.

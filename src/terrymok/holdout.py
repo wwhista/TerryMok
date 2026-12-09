@@ -142,6 +142,11 @@ def run(input_path, model_path, data_path, policy_path, output_path, *,
         records = [strict_json(line) for line in raw.decode("utf-8").split('\n') if line.strip()]
         holdout_digest = digest(raw)
     model_bytes, data_bytes, policy_bytes = [p.read_bytes() for p in paths[1:]]
+    if verified is not None and verified.evaluation is not None:
+        actual = {'model_sha256': digest(model_bytes), 'prepared_data_sha256': digest(data_bytes),
+                  'policy_sha256': digest(policy_bytes)}
+        if verified.evaluation != actual:
+            raise ValueError("Artifacts do not match the preregistered evaluation")
     policy = strict_json(policy_bytes)
     if verified is not None and set(verified.labels) != set(policy['labels']):
         raise ValueError("Study labels must match the frozen policy vocabulary")
@@ -154,6 +159,8 @@ def run(input_path, model_path, data_path, policy_path, output_path, *,
                   python_version=platform.python_version(), sklearn_version=sklearn.__version__)
     if verified is not None:
         report['study_bundle'] = verified.provenance
+        if verified.evaluation is not None:
+            report['study_bundle']['evaluation'] = verified.evaluation
     # Exclusive creation keeps earlier evaluations intact and prevents accidental replacement.
     with Path(output_path).open("x", encoding="utf-8") as stream:
         stream.write(json.dumps(report, indent=2, allow_nan=False))
