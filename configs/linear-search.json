@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "seed": 42,
+  "folds": 5,
+  "searches": [
+    {
+      "model": "word_svm",
+      "hypothesis": "Word bigrams may help local context; changing C may improve the regularization tradeoff. Compare ngram ranges at matched C and C values at matched ngrams.",
+      "C": [0.5, 1.0, 2.0],
+      "ngram_range": [[1, 1], [1, 2]]
+    },
+    {
+      "model": "char_svm",
+      "hypothesis": "Removing 3-grams may trade short-pattern coverage for specificity; C may change the cost of fitting noisy labels. Compare ranges at matched C and C at matched ranges.",
+      "C": [0.5, 1.0, 2.0],
+      "ngram_range": [[3, 5], [4, 5]]
+    }
+  ]
+}

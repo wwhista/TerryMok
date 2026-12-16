@@ -1,45 +1,63 @@
-# Independent review-policy evaluation
+# Independent frozen-policy evaluation
 
-The `terrymok.holdout` command evaluates the already selected model and review threshold without refitting either. No independently collected holdout result is published yet. Synthetic test fixtures establish software behavior only.
+`python -m terrymok.holdout` evaluates new local UTF-8 JSONL without fitting the
+model or selecting a threshold. No independently collected result is published;
+synthetic test fixtures establish software behavior only.
 
-## Collection protocol
+## Collect before inspecting model outputs
 
-Before collecting or inspecting model outputs, record the model and policy SHA-256, collection dates, source and permitted use, inclusion/exclusion rules, target population, sample size and annotation instructions in a local study manifest. Freeze these decisions. Choose messages independently of predictions and score gaps. Annotators should assign one of the four documented categories without seeing model outputs; resolve ambiguous labels with a second reviewer and record disagreement. Track unsupported topics separately rather than forcing them into known classes. Do not silently remove hard cases after evaluation.
+Record the source and permitted use, collection period, sampling/inclusion rules,
+planned sample size, annotation instructions, model/policy/reference SHA-256 and
+label vocabulary before collection. Choose messages independently of predictions
+and score gaps. Annotate without model outputs; arrange a second reviewer for
+ambiguous labels and preserve disagreements outside this tool. Complete the planned
+sample rather than selecting only easy messages. Track unsupported topics separately.
 
-Use a new source or time window, respect data permissions, and keep raw messages and annotation records local. Do not call generated examples or relabelled validation messages an independent benchmark. The historical 20 Newsgroups categories do not cover arbitrary modern support tickets.
+Use a new source/time window, respect permissions and keep raw text local. A
+written plan and checksums identify declared choices; they do not prove source
+independence, authenticity, correct annotations or distinct reviewers. There is
+no annotation server, database, study registration or ZIP verifier in the active
+package. Existing local v1 databases/bundles are left untouched; v1 tools remain
+in [Git history](https://github.com/wwhista/TerryMok/tree/8d410d0b3ca0be3e07614a2ea42af67679f9f049).
 
-## Input and command
+## JSONL and command
 
-Store UTF-8 JSONL in the ignored `data/` directory, one object per line with exactly `text` and `label`. Labels must exactly match model category names. Text must be nonblank and at most 10,000 characters after trimming. For example, this format-only synthetic row is **not evaluation evidence**:
-
-Both input rows and policy JSON reject repeated fields (including escaped equivalent keys) and nonstandard `NaN`/`Infinity` constants before model deserialization. Ambiguous annotations must be corrected explicitly rather than silently accepting the last field value.
+Each line must contain exactly a nonblank `text` of at most 10,000 trimmed
+characters and one allowed `label`. Labels match the model's category names.
+This is a **format-only synthetic example**, not evaluation evidence:
 
 ```json
-{"text": "Synthetic Macintosh memory question", "label": "comp.sys.mac.hardware"}
+{"text":"Synthetic Macintosh memory question","label":"comp.sys.mac.hardware"}
 ```
 
-Using the project environment and trusted locally generated model/reference artifacts:
+Using the project environment and trusted local artifacts:
 
 ```bash
 python -m terrymok.holdout --input data/new-holdout.jsonl --output reports/new-holdout-evaluation.json
 ```
 
-Alternatively, evaluate a completed [annotation-study bundle](annotation-study.md) directly:
+Optional `--model`, `--reference` and `--policy` paths default to
+`artifacts/selected-model.joblib`, `data/prepared.joblib` and
+`reports/selective-validation.json`. Only trusted project-generated joblib
+artifacts may be loaded. The old `--study-bundle` and `--sha256` options are retired.
 
-```bash
-python -m terrymok.holdout --study-bundle reports/study-v1.zip --output reports/study-v1-evaluation.json
-```
+The command rejects duplicate JSON fields and NaN/Infinity constants, invalid
+labels, duplicate messages and normalized exact overlap with prepared train,
+validation or test. Model class order and model/data/policy identities must match.
+Exact matching covers prepared splits, not discarded rows or near-duplicates;
+correlated threads and misleading source declarations need separate review.
 
-The command verifies the ZIP once in memory, then evaluates records from the same verified bytes without extracting files or reopening the archive. It inherits the standalone verifier's member, metadata, checksum and size checks, including the 64 MiB archive and total uncompressed limits. Add `--sha256 EXPECTED_DIGEST` to compare against an archive digest received through an independent trusted channel. `--input` and `--study-bundle` are mutually exclusive; `--sha256` is only accepted with `--study-bundle`.
+## Output and interpretation
 
-The bundle receipt must declare the same complete label set as the frozen model and policy. Ordering may differ, and individual categories may have no actual rows in the sample. A receipt that omits an unused model category or adds another category is rejected. This does not change model/reference identity checks, overlap rejection or the frozen-model evaluation protocol. No refitting or threshold selection occurs.
+Reports contain model and train-majority baseline accuracy, macro-F1, per-class
+precision/recall/F1 and confusion matrix; fixed-policy coverage, accepted accuracy
+and accepted errors overall/by true class; Wilson 95% intervals; input/artifact
+SHA-256 and Python/scikit-learn versions. No raw texts or per-message hashes are
+exported. Empty denominators are null. Accepted accuracy excludes rejected rows;
+Wilson intervals assume independent observations and are not simultaneous bounds.
 
-The command rejects normalized duplicates within the new set and exact overlap with prepared train, validation or test data. It checks model/policy/reference identities and class mapping before inference. The check does not cover discarded corpus rows, near-duplicates, source provenance or annotation independence; review those separately. A matching checksum is an identity check, not proof of independence. Only load trusted project-generated joblib artifacts.
-
-The aggregate report contains model and train-majority baseline accuracy, macro-F1, confusion matrix and per-class metrics; fixed-policy coverage, accepted errors and accepted accuracy overall and by true class; 95% Wilson intervals for proportions; and artifact/input hashes and software versions. It contains no message text or per-message hashes. Missing denominators are null. Intervals assume independent observations; correlated threads or sources violate that assumption. Per-class intervals are not simultaneous confidence bounds. Review rate is not accuracy, and accepted accuracy excludes rejected messages.
-
-For a study bundle, `holdout_sha256` hashes the raw `annotations.jsonl` member. The additional `study_bundle` object records `study_id`, `rows`, archive `sha256`, `verified_members`, and exact-member `study_sha256`, `instructions_sha256` and `receipt_sha256`. Raw manifest and instruction content is not copied into the report. These hashes link the evaluation to the verified input; they do not prove authenticity, independence, truthful provenance or correct labels. Data, bundles and model artifacts remain local.
-
-Output is created exclusively: an existing report is never replaced. Input paths cannot be used as output. Keep reports local until their aggregate contents have been reviewed for publication. Do not tune using the resulting evaluation; any subsequent policy selection requires a separate future evaluation set.
-
-Version 2 study plans can preregister the exact model, policy and reference-file SHA-256 values before collection. Direct bundle evaluation rejects a mismatch before deserializing artifacts and records successful bindings in `study_bundle.evaluation`. Legacy version 1 and plain JSONL inputs remain supported but do not establish this preregistration. See [artifact-bound studies](annotation-study.md#bind-the-evaluation-before-collection-schema-version-2).
+Output is created exclusively and cannot overwrite inputs or earlier reports.
+Errors return exit 1 without echoing private input; invalid arguments return 2.
+Freeze decisions before evaluation and do not tune on its outcomes. A matching
+checksum is an identity check, not a trust or independence guarantee. Historical
+20 Newsgroups test reuse remains exploratory, even with frozen inference.

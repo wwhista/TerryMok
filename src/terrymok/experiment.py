@@ -10,27 +10,10 @@ from time import perf_counter
 import joblib
 import sklearn
 from sklearn.base import clone
-from sklearn.dummy import DummyClassifier
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report, f1_score
-from sklearn.pipeline import Pipeline
-from sklearn.svm import LinearSVC
 
-
-def candidates():
-    models = {"majority": DummyClassifier(strategy="most_frequent")}
-    for strength in (0.5, 1.0, 2.0):
-        models[f"word_lr_C{strength}"] = Pipeline([
-            ("tfidf", TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)),
-            ("classifier", LogisticRegression(C=strength, max_iter=1000, random_state=42)),
-        ])
-    for analyzer, ngrams in [("word", (1, 2)), ("char_wb", (3, 5))]:
-        models[f"{analyzer}_svm_C1.0"] = Pipeline([
-            ("tfidf", TfidfVectorizer(analyzer=analyzer, ngram_range=ngrams, sublinear_tf=True)),
-            ("classifier", LinearSVC(C=1.0, random_state=42, max_iter=5000)),
-        ])
-    return models
+from terrymok.data import RANDOM_STATE
+from terrymok.models import candidates
 
 
 def select_model(train, validation, models=None):
@@ -83,7 +66,7 @@ def main():
     prepared = joblib.load("data/prepared.joblib")
     (name, model), report = select_model(prepared["splits"]["train"], prepared["splits"]["validation"])
     report.update(python_version=platform.python_version(), sklearn_version=sklearn.__version__,
-                  random_state=42, labels=prepared["labels"])
+                  random_state=RANDOM_STATE, labels=prepared["labels"])
     Path("artifacts").mkdir(exist_ok=True)
     Path("reports").mkdir(exist_ok=True)
     joblib.dump({"pipeline": model, "labels": prepared["labels"], "candidate": name}, "artifacts/selected-model.joblib")

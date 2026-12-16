@@ -6,26 +6,15 @@ from pathlib import Path
 
 import joblib
 import sklearn
-from sklearn.datasets import fetch_20newsgroups
 from sklearn.dummy import DummyClassifier
 from sklearn.metrics import accuracy_score, classification_report, f1_score
 
-from terrymok.model import build_pipeline
-from terrymok.prepare import prepare_splits
-
-CATEGORIES = [
-    "comp.graphics", "comp.os.ms-windows.misc",
-    "comp.sys.ibm.pc.hardware", "comp.sys.mac.hardware",
-]
+from terrymok.data import CATEGORIES, RANDOM_STATE, REMOVED_PARTS, load_corpus, prepare_splits
+from terrymok.models import build_pipeline
 
 
 def main() -> None:
-    options = dict(
-        categories=CATEGORIES, remove=("headers", "footers", "quotes"),
-        random_state=42, data_home="data",
-    )
-    train = fetch_20newsgroups(subset="train", **options)
-    test = fetch_20newsgroups(subset="test", **options)
+    train, test = load_corpus()
     splits, preparation = prepare_splits(train.data, train.target, test.data, test.target)
     train.data, train.target = map(list, zip(*splits["train"]))
     test.data, test.target = map(list, zip(*splits["test"]))
@@ -38,7 +27,7 @@ def main() -> None:
     report = {
         "dataset": "20newsgroups", "categories": train.target_names,
         "preparation": preparation,
-        "remove": list(options["remove"]), "random_state": 42,
+        "remove": list(REMOVED_PARTS), "random_state": RANDOM_STATE,
         "python_version": platform.python_version(),
         "sklearn_version": sklearn.__version__,
         "train_size": len(train.data), "test_size": len(test.data),

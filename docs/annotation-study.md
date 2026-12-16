@@ -1,3 +1,5 @@
+> Historical v1 workflow. These commands are retired from the active package. Source is preserved at [8d410d0](https://github.com/wwhista/TerryMok/tree/8d410d0b3ca0be3e07614a2ea42af67679f9f049); aggregate results remain unchanged. See the [current README](../README.md) for the active workflow.
+
 # Freeze an annotation study and release its completed sample
 
 `terrymok.study` records the collection plan and annotation instructions before messages enter a dual-review queue. It releases a local ZIP only after the planned number of messages has been imported and every message has a final label. This makes an incomplete sample or a changed protocol visible; it does not establish that the source is independent or that annotations are correct.

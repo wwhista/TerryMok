@@ -1,4 +1,4 @@
-"""Show batch inference and operational metrics from a local TerryMok API."""
+"""Show health and three explicitly synthetic examples from the local API."""
 
 import argparse
 import json
@@ -7,6 +7,8 @@ from urllib.request import Request, urlopen
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--port", type=int, default=8000)
 args = parser.parse_args()
+if not 1 <= args.port <= 65535:
+    parser.error("Port must be 1..65535")
 base = f"http://127.0.0.1:{args.port}"
 with urlopen(base + "/health", timeout=10) as response:
     print("Loaded model:", json.load(response)["model_sha256"])
@@ -18,5 +20,3 @@ with urlopen(request, timeout=10) as response:
     predictions = json.load(response)["predictions"]
 for text, prediction in zip(texts, predictions):
     print(f"{text} -> {prediction['label']}")
-with urlopen(base + "/metrics", timeout=10) as response:
-    print("Operational metrics:", json.dumps(json.load(response), indent=2))

@@ -1,3 +1,5 @@
+> Historical v1 workflow. These commands are retired from the active package. Source is preserved at [8d410d0](https://github.com/wwhista/TerryMok/tree/8d410d0b3ca0be3e07614a2ea42af67679f9f049); aggregate results remain unchanged. See the [current README](../README.md) for the active workflow.
+
 # Independent annotation and adjudication
 
 Two fixed reviewers label each message without seeing each other's answers or model predictions. Matching votes finalize a label automatically. Different votes go to a third, fixed adjudicator, who records a final category and a reason. Votes and resolutions are immutable for this annotation round; timestamps and original votes remain in SQLite.

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import joblib
 import numpy as np
-from terrymok.api import routing_scores
+from terrymok.selective import routing_scores
 
 
 def typo(text):

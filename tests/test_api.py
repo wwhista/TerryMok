@@ -60,33 +60,28 @@ def test_environment_path_and_single_startup_load(artifact, monkeypatch):
         assert client.get("/health").status_code == 200
 
 
-def test_metrics_count_success_validation_and_server_error(artifact):
+@pytest.mark.parametrize("predictions", [[], [2], [-1], [True], ["0"], [0.0], [0, 1]])
+def test_invalid_model_predictions_fail_closed(artifact, predictions):
+    class BrokenModel:
+        def predict(self, texts):
+            return predictions
+
     app = create_app(artifact)
     with TestClient(app, raise_server_exceptions=False) as client:
-        client.post("/predict", json={"texts": ["graphics pixels"]})
-        client.post("/predict", json={"texts": [""]})
-        class BrokenModel:
-            def predict(self, texts):
-                raise RuntimeError("synthetic failure")
         app.state.model = BrokenModel()
-        assert client.post("/predict", json={"texts": ["hardware"]}).status_code == 500
-        metrics = client.get("/metrics").json()
-        assert metrics["completed"] == 3
-        assert metrics["status_classes"] == {"2xx": 1, "3xx": 0, "4xx": 1, "5xx": 1}
-        assert metrics["in_flight"] == 0
-        assert client.get("/metrics").json()["completed"] == 3
+        assert client.post("/predict", json={"texts": ["graphics"]}).status_code == 500
 
 
-def test_demo_page_is_served_without_counting_as_prediction(artifact):
+def test_single_demo_and_retired_routes(artifact):
     with TestClient(create_app(artifact)) as client:
         response = client.get('/')
         assert response.status_code == 200
         assert response.headers['content-type'].startswith('text/html')
         assert response.headers['cache-control'] == 'no-store'
-        assert 'Live workbench' in response.text
-        for path, heading in [('/terms', 'Demo terms'), ('/privacy', 'Data policy')]:
-            information = client.get(path)
-            assert information.status_code == 200
-            assert information.headers['cache-control'] == 'no-store'
-            assert heading in information.text
-        assert client.get('/metrics').json()['completed'] == 0
+        assert 'Classify an English technical message' in response.text
+        assert 'not stored by the application' in response.text
+        assert 'score gap is not a calibrated probability' in response.text
+        for path in ['/metrics', '/items', '/terms', '/privacy']:
+            assert client.get(path).status_code == 404
+        assert {route.path for route in client.app.routes} == {
+            '/openapi.json', '/docs', '/docs/oauth2-redirect', '/redoc', '/', '/health', '/predict'}

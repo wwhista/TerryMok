@@ -2,21 +2,19 @@
 
 import hashlib
 import io
-import json
 import math
 import os
-import time
 from contextlib import asynccontextmanager
+from numbers import Integral
 from pathlib import Path
 from typing import Annotated
 
 import joblib
-import numpy as np
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from terrymok.monitoring import Metrics
-from terrymok.site_pages import install_information_pages
+from terrymok.data import strict_json
+from terrymok.selective import routing_scores
 
 Text = Annotated[str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=10000)]
 
@@ -39,17 +37,6 @@ class PredictResponse(BaseModel):
     policy_sha256: str | None = None
 
 
-def routing_scores(model, texts, class_count):
-    scores = np.asarray(model.decision_function(texts), dtype=float)
-    if scores.shape != (len(texts), class_count) or not np.isfinite(scores).all():
-        raise ValueError("Policy requires finite multiclass decision scores")
-    ordered = np.sort(scores, axis=1)
-    gaps = ordered[:, -1] - ordered[:, -2]
-    if not np.isfinite(gaps).all():
-        raise ValueError("Nonfinite score gaps")
-    return scores.argmax(axis=1), gaps
-
-
 def create_app(model_path=None, policy_path=None):
     path = Path(model_path or os.environ.get("TERRYMOK_MODEL_PATH", "artifacts/selected-model.joblib"))
     policy_source = policy_path or os.environ.get("TERRYMOK_POLICY_PATH")
@@ -70,7 +57,7 @@ def create_app(model_path=None, policy_path=None):
         app.state.policy_digest = None
         if policy_source:
             policy_bytes = Path(policy_source).read_bytes()
-            policy = json.loads(policy_bytes)
+            policy = strict_json(policy_bytes)
             threshold = policy["selected"]["threshold"]
             if (policy["model_sha256"] != app.state.digest or policy["labels"] != labels
                     or policy["score"] != "largest minus second-largest decision score"
@@ -85,33 +72,11 @@ def create_app(model_path=None, policy_path=None):
         yield
 
     app = FastAPI(title="TerryMok inference", version="0.1.0", lifespan=lifespan)
-    install_information_pages(app)
-    metrics = Metrics()
 
     @app.get('/', response_class=HTMLResponse, include_in_schema=False)
     def demo_page():
         from terrymok.demo_page import HTML
         return HTMLResponse(HTML, headers={'Cache-Control': 'no-store'})
-
-    @app.middleware("http")
-    async def measure(request, call_next):
-        if request.url.path != "/predict":
-            return await call_next(request)
-        metrics.begin()
-        started = time.perf_counter()
-        status = 500
-        try:
-            response = await call_next(request)
-            status = response.status_code
-            return response
-        finally:
-            metrics.finish(status, time.perf_counter() - started)
-
-    @app.get("/metrics")
-    def operational_metrics():
-        return {"model_sha256": app.state.digest, "scope": "process; /predict only",
-                "policy_sha256": app.state.policy_digest,
-                **metrics.snapshot()}
 
     @app.get("/health")
     def health():
@@ -132,13 +97,15 @@ def create_app(model_path=None, policy_path=None):
                          "score_gap": float(gap),
                          "review_required": threshold is None or bool(gap < threshold)}
                         for value, gap in zip(ids, gaps)]}
-            metrics.observe_predictions(request.texts, [p["review_required"] for p in result["predictions"]])
             return result
-        ids = app.state.model.predict(request.texts)
+        ids = list(app.state.model.predict(request.texts))
+        if (len(ids) != len(request.texts) or any(
+                isinstance(value, bool) or not isinstance(value, Integral)
+                or not 0 <= value < len(app.state.labels) for value in ids)):
+            raise ValueError("Invalid model prediction count or class IDs")
         result = {"model_sha256": app.state.digest, "predictions": [
             {"label_id": int(value), "label": app.state.labels[int(value)]} for value in ids
         ]}
-        metrics.observe_predictions(request.texts)
         return result
 
     return app

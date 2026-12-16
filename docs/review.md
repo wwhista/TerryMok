@@ -1,3 +1,5 @@
+> Historical v1 workflow. These commands are retired from the active package. Source is preserved at [8d410d0](https://github.com/wwhista/TerryMok/tree/8d410d0b3ca0be3e07614a2ea42af67679f9f049); aggregate results remain unchanged. See the [current README](../README.md) for the active workflow.
+
 # Local human-review workflow
 
 The `terrymok.review` CLI provides an explicit, persistent SQLite annotation queue. The prediction API does not automatically retain messages. Import only messages you are permitted to store; the database contains raw text, labels and reviewer identifiers. Keep it under ignored `data/`, never publish it, and use pseudonymous reviewer IDs.

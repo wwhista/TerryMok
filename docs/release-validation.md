@@ -1,3 +1,5 @@
+> Historical v1 workflow. These commands are retired from the active package. Source is preserved at [8d410d0](https://github.com/wwhista/TerryMok/tree/8d410d0b3ca0be3e07614a2ea42af67679f9f049); aggregate results remain unchanged. See the [current README](../README.md) for the active workflow.
+
 # Real-model Linux release validation
 
 On November 15, 2026, [GitHub Actions run 43710016964](https://github.com/wwhista/TerryMok/actions/runs/43710016964) built the locked runtime image, reproduced the previously selected character TF-IDF/LinearSVC configuration on the real corpus, and served it in a separate non-root container with a read-only model mount.

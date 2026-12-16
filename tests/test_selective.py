@@ -1,7 +1,31 @@
 import numpy as np
 import pytest
 
-from terrymok.selective import select_threshold
+from terrymok.selective import routing_scores, select_threshold
+
+
+def test_shared_routing_preserves_row_order_and_tied_scores():
+    class Model:
+        def decision_function(self, texts):
+            assert texts == ["first", "second", "tie"]
+            return [[0, 4, 1], [1, 0, 3], [0, 0, 0]]
+
+    predictions, gaps = routing_scores(Model(), ["first", "second", "tie"], 3)
+    assert predictions.tolist() == [1, 2, 0]
+    assert gaps.tolist() == [3, 2, 0]
+
+
+@pytest.mark.parametrize("scores", [
+    [1], [[1, 0]], [[1, 0, 0], [0, 1, 0]],
+    [[np.nan, 0, 0]], [[np.inf, 0, 0]], [[1e308, -1e308, -1e308]],
+])
+def test_shared_routing_rejects_invalid_shapes_and_nonfinite_gaps(scores):
+    class Model:
+        def decision_function(self, texts):
+            return scores
+
+    with np.errstate(over="ignore"), pytest.raises(ValueError):
+        routing_scores(Model(), ["message"], 3)
 
 
 def test_maximum_coverage_and_ties_are_not_split():

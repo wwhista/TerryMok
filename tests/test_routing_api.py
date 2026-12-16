@@ -84,7 +84,7 @@ def test_missing_policy_fails_startup(files):
 def test_nonfinite_runtime_scores_fail_closed(files):
     with TestClient(create_app(*files), raise_server_exceptions=False) as client:
         assert client.post("/predict", json={"texts": ["invalid"]}).status_code == 500
-        assert client.get("/metrics").json()["status_classes"]["5xx"] == 1
+        assert client.get("/health").status_code == 200
 
 
 def test_binary_score_shape_rejected():
@@ -98,14 +98,14 @@ def test_binary_score_shape_rejected():
         routing_scores(BinaryModel(), ["example"], 3)
 
 
-def test_prediction_metrics_count_messages_not_requests(files):
-    with TestClient(create_app(*files), raise_server_exceptions=False) as client:
-        assert client.get('/metrics').json()['predictions']['review_fraction'] is None
-        client.post('/predict', json={'texts': ['accept', 'review', 'tie']})
-        client.post('/predict', json={'texts': ['invalid']})
-        client.post('/predict', json={'texts': ['']})
-        result = client.get('/metrics').json()
-        assert result['policy_sha256'] == client.get('/health').json()['policy_sha256']
-        assert result['predictions'] == {'messages': 3, 'characters_sum': 15,
-            'short_messages_le_20_words': 3, 'policy_messages': 3,
-            'review_messages': 2, 'review_fraction': 2 / 3}
+@pytest.mark.parametrize("raw", [
+    '{"labels": [], "labels": ["a", "b", "c"]}',
+    '{"selected": {"threshold": NaN}}',
+    '{"selected": {"threshold": Infinity}}',
+])
+def test_ambiguous_policy_json_fails_startup(files, raw):
+    model, policy = files
+    policy.write_text(raw, encoding="utf-8")
+    with pytest.raises(ValueError):
+        with TestClient(create_app(model, policy)):
+            pass

@@ -11,6 +11,17 @@ import numpy as np
 import sklearn
 
 
+def routing_scores(model, texts, class_count):
+    scores = np.asarray(model.decision_function(texts), dtype=float)
+    if scores.shape != (len(texts), class_count) or not np.isfinite(scores).all():
+        raise ValueError("Policy requires finite multiclass decision scores")
+    ordered = np.sort(scores, axis=1)
+    gaps = ordered[:, -1] - ordered[:, -2]
+    if not np.isfinite(gaps).all():
+        raise ValueError("Nonfinite score gaps")
+    return scores.argmax(axis=1), gaps
+
+
 def select_threshold(scores, targets, target_accuracy=0.9, min_accepted=30):
     """Maximize coverage subject to empirical accuracy; keep tied gaps together.
 
