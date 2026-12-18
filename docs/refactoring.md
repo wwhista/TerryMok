@@ -51,13 +51,16 @@ and no improvement over the original character SVM. All settings/results remain 
 The [feature compositions](features.md) are now implemented and checked on offline
 fixtures: word/character/combined TF-IDF, seven scaled statistics and bounded SVD.
 They are not yet used by the serving model. The fixed CV run uses word/character
-branches; statistical/SVD/union ablations remain pending.
+branches; the [fixed feature ablation](feature-ablation.md) now measures the
+statistical/SVD/union compositions. The union leads this training CV comparison;
+one run-wide convergence warning requires a diagnostic follow-up before selection.
 
 1. Train-focused EDA with pandas/matplotlib and an executed research notebook.
 2. Extend the implemented NB/LR/SVM five-fold CV with CatBoost once dependencies
    are available; keep validation separate. The first fixed-baseline run is complete.
-3. Full statistical/SVD/union ablations and remaining searches; retain negative
-   results. The first bounded C/ngram search is complete.
+3. Attribute convergence warnings per fold, establish convergence, and finish
+   remaining searches and frozen finalist validation. The first bounded C/ngram
+   search and fixed statistical/SVD/union ablation are complete, including losers.
 4. Refusal/OOD development/evaluation separation and error/feature interpretation.
 5. Actual experiment SQLite/analytical SQL and complete reproduction documentation.
 

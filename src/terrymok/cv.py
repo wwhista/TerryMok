@@ -79,7 +79,7 @@ def training_folds(train, labels, seed=RANDOM_STATE):
     return texts, targets, folds, fold_info, hashlib.sha256(assignment_bytes).hexdigest()
 
 
-def compare_cv(train, labels, models=None, seed=RANDOM_STATE):
+def compare_cv(train, labels, models=None, seed=RANDOM_STATE, progress=None):
     """Receive training rows only; every candidate uses the same fixed five folds."""
     texts, targets, folds, fold_info, fold_digest = training_folds(train, labels, seed)
     models = cv_candidates(seed) if models is None else models
@@ -87,7 +87,9 @@ def compare_cv(train, labels, models=None, seed=RANDOM_STATE):
         raise ValueError("At least one named candidate is required")
     class_ids = list(range(len(labels)))
     results = []
-    for name, prototype in models.items():
+    for candidate_index, (name, prototype) in enumerate(models.items(), start=1):
+        if progress is not None:
+            progress(f"Fitting candidate {candidate_index}/{len(models)}: {name}")
         parameters = {key: parameter_value(value) for key, value in prototype.get_params(deep=True).items()}
         scores = []
         # Bound native math threads too; no nested process/thread pools are created.

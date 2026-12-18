@@ -2,8 +2,9 @@
 
 This document describes implemented decisions. Feature compositions are available;
 the fixed Dummy/NB/LR/SVM baselines now have a real five-fold train comparison.
-The bounded C/ngram search is also complete. EDA, CatBoost, statistical/SVD/union
-ablations, other parameter searches, OOD and SQL remain.
+The bounded C/ngram search is also complete. A fixed [feature ablation](docs/feature-ablation.md)
+compares statistical/SVD/union compositions. EDA, CatBoost, remaining parameter
+searches, OOD and SQL remain.
 
 ## Why these boundaries?
 
@@ -53,6 +54,15 @@ ablations, other parameter searches, OOD and SQL remain.
   the research questions easier to see without removing data/identity checks.
 
 ## Interview questions
+
+Feature ablations use the same classifier settings and folds so changes can be
+inspected pair by pair. Equal C still does not imply equal effective regularization
+when adding differently scaled features. A compact SVD output also does not
+guarantee a smaller saved model: the fitted projection matrix must be stored.
+The measured SVD128 union is about 940 MiB versus 47.7 MiB for the full sparse
+union, while its macro-F1 falls from 0.8029 to 0.7506. Keep this negative result.
+One unattributed convergence warning prevents treating the comparison as fully
+convergence-verified; diagnose it before selecting a finalist.
 
 1. Why can accuracy hide poor performance on a smaller class? What does macro-F1 average?
 2. How can fitting IDF or SVD before CV leak information even without labels?

@@ -66,7 +66,7 @@ def no_download(*args, **kwargs):
 
 sys.meta_path.insert(0, NoWebImports())
 sklearn.datasets.fetch_20newsgroups = no_download
-from terrymok import data, features, models, cv, search, audit, prepare, train, experiment, evaluate, selective, robustness, holdout
+from terrymok import data, features, models, cv, search, ablation, audit, prepare, train, experiment, evaluate, selective, robustness, holdout
 '''
     result = subprocess.run([sys.executable, "-c", script], capture_output=True,
                             text=True, timeout=30)

@@ -4,8 +4,9 @@
 FeatureUnion. It supports `kind="word"`, `"char"` or `"word_char"`, optional
 `include_statistics=True`, and optional `svd_components=N`. The current serving
 model and six historical candidate factories are unchanged. Word/character branches
-are now used by the [fixed five-fold comparison](cross-validation.md); statistical,
-SVD and union compositions have not yet been compared on the corpus.
+are used by the [fixed five-fold comparison](cross-validation.md). The
+[feature-ablation protocol](feature-ablation.md) compares union/statistical/SVD
+compositions with a fixed budget and matched-fold differences.
 
 ## Definitions
 

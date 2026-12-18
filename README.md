@@ -6,9 +6,9 @@ prototype for topic routing, not a deployed support-ticket product.
 
 **ML-focused v2 is in progress.** The active package now contains shared data/model
 code, word/character/statistical/SVD feature compositions, frozen evaluation, a
-small FastAPI service, one local demo, five-fold train CV and bounded linear search.
-EDA, CatBoost, full feature ablations, OOD and analytical SQL remain.
-New statistical/SVD/union features have no corpus-comparison results yet. See [refactoring status](docs/refactoring.md).
+small FastAPI service, one local demo, five-fold train CV, bounded linear search
+and a fixed feature-ablation command. EDA, CatBoost, remaining searches, OOD and
+analytical SQL remain. See [refactoring status](docs/refactoring.md).
 
 ## Data and method
 
@@ -33,8 +33,9 @@ uses these same training folds, with no automatic refit or artifact export.
 seven text statistics with fold-local scaling, and optional bounded dense SVD.
 Put it inside the classifier Pipeline before cross-validation. Existing model
 selection/serving is unchanged. Word/character branches are used in the fixed CV
-run; statistical/SVD/union compositions still have only offline fixture checks,
-not an ablation result. See [feature definitions and usage](docs/features.md).
+run; the [feature-ablation protocol](docs/feature-ablation.md) compares their union,
+scaled statistics and SVD on the same training folds. See [feature definitions
+and usage](docs/features.md).
 
 ## First training CV comparison
 
@@ -54,6 +55,16 @@ Run the explicit 25-fit command with a fresh report path:
 
 The report includes all candidates, including weaker baselines; no raw messages
 or models are exported. The preserved API model/policy are unchanged.
+
+## Feature ablation
+
+The subsequent [fixed feature ablation](docs/feature-ablation.md) compared nine
+variants in 45 training-fold fits. Word + character TF-IDF achieved mean macro-F1
+**0.8029**, versus **0.7886** for character-only, winning four of five paired folds.
+Statistics did not improve the union; SVD128 reduced quality and increased saved
+estimator size. One run-wide convergence warning remains unattributed, so convergence
+must be established before finalist selection. No serving replacement or independent
+quality claim follows from these CV scores; interrupted timings are not benchmarks.
 
 ## Bounded parameter search
 
@@ -176,7 +187,7 @@ content. Historical English forum results do not establish quality on modern
 support tickets, other languages or arbitrary unknown topics.
 
 Source code lives in `src/terrymok/`; tests are in `tests/`. Core modules are
-`data`, `features`, `models`, `cv`, `search`, `experiment`, `evaluate`, `selective`, `robustness`, `holdout`
+`data`, `features`, `models`, `cv`, `search`, `ablation`, `experiment`, `evaluate`, `selective`, `robustness`, `holdout`
 and `api`. The [`LEARNING.md`](LEARNING.md) explains the current decisions.
 Old monitoring, alerting, annotation applications and study ZIP releases are
 retired from the active package. Their instructions and measured evidence remain
