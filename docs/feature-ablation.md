@@ -91,3 +91,11 @@ and establish convergence before selecting a finalist. The interrupted session's
 inflated fit time remains in the raw report; no runtime superiority is claimed.
 The independently labelled holdout is still absent. The historical English
 20 Newsgroups corpus does not establish modern support-ticket performance.
+
+## Diagnostic replays
+
+New runs provide [per-fold warning and iteration diagnostics](training-diagnostics.md)
+and process CPU timings. Use `--models` for a named subset; its report marks
+`full_ablation=false` and includes only available paired comparisons. The original
+report above remains unchanged. New metadata cannot retroactively identify which
+fit produced its run-wide warning.

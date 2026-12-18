@@ -97,6 +97,9 @@ def test_actual_grid_uses_identical_folds_and_never_refits_on_all_train(monkeypa
     CaptureVectorizer.events = []
     plan = small_plan()
     report = search.search_train(rows(), ["graphics", "hardware"], plan)
+    assert "diagnostics_version" not in report
+    assert "diagnostics_limitations" not in report
+    assert "warning_counts" not in report  # Search warnings remain family-scoped.
     texts, targets, folds, _, digest = training_folds(rows(), ["graphics", "hardware"])
     events = CaptureVectorizer.events
     assert len(events) == 20  # Two configurations * five folds * (fit + heldout transform).

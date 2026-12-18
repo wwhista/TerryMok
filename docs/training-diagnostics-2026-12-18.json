@@ -1,0 +1,1876 @@
+{
+  "protocol": "Five identical stratified folds within train only; no validation/test access or final refit",
+  "diagnostics_version": 1,
+  "warning_counts": {},
+  "status": "complete",
+  "random_state": 42,
+  "n_splits": 5,
+  "native_thread_limit": 1,
+  "train_size": 1812,
+  "labels": [
+    "comp.graphics",
+    "comp.os.ms-windows.misc",
+    "comp.sys.ibm.pc.hardware",
+    "comp.sys.mac.hardware"
+  ],
+  "folds": [
+    {
+      "fold": 0,
+      "train_size": 1449,
+      "validation_size": 363,
+      "validation_class_counts": {
+        "comp.graphics": 91,
+        "comp.os.ms-windows.misc": 90,
+        "comp.sys.ibm.pc.hardware": 93,
+        "comp.sys.mac.hardware": 89
+      }
+    },
+    {
+      "fold": 1,
+      "train_size": 1449,
+      "validation_size": 363,
+      "validation_class_counts": {
+        "comp.graphics": 91,
+        "comp.os.ms-windows.misc": 90,
+        "comp.sys.ibm.pc.hardware": 93,
+        "comp.sys.mac.hardware": 89
+      }
+    },
+    {
+      "fold": 2,
+      "train_size": 1450,
+      "validation_size": 362,
+      "validation_class_counts": {
+        "comp.graphics": 91,
+        "comp.os.ms-windows.misc": 89,
+        "comp.sys.ibm.pc.hardware": 92,
+        "comp.sys.mac.hardware": 90
+      }
+    },
+    {
+      "fold": 3,
+      "train_size": 1450,
+      "validation_size": 362,
+      "validation_class_counts": {
+        "comp.graphics": 91,
+        "comp.os.ms-windows.misc": 90,
+        "comp.sys.ibm.pc.hardware": 92,
+        "comp.sys.mac.hardware": 89
+      }
+    },
+    {
+      "fold": 4,
+      "train_size": 1450,
+      "validation_size": 362,
+      "validation_class_counts": {
+        "comp.graphics": 91,
+        "comp.os.ms-windows.misc": 90,
+        "comp.sys.ibm.pc.hardware": 92,
+        "comp.sys.mac.hardware": 89
+      }
+    }
+  ],
+  "fold_assignment_sha256": "bfd1ac225d1e3fbafc2ddec1e1a7786df18ec577273bcde1c5ef762668c8cd10",
+  "selection_metric": "mean_cv_macro_f1",
+  "best_candidate_by_cv": "word_char",
+  "validation_evaluated": false,
+  "test_evaluated": false,
+  "serving_artifact_replaced": false,
+  "candidates": [
+    {
+      "name": "majority",
+      "parameters": {
+        "constant": null,
+        "random_state": null,
+        "strategy": "most_frequent"
+      },
+      "folds": [
+        {
+          "fold": 0,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": null,
+          "classifier_max_iter": null,
+          "classifier_iteration_limit_reached": null,
+          "macro_f1": 0.10197368421052631,
+          "accuracy": 0.256198347107438,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 90.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.256198347107438,
+              "recall": 1.0,
+              "f1-score": 0.40789473684210525,
+              "support": 93.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 89.0
+            },
+            "accuracy": 0.256198347107438,
+            "macro avg": {
+              "precision": 0.0640495867768595,
+              "recall": 0.25,
+              "f1-score": 0.10197368421052631,
+              "support": 363.0
+            },
+            "weighted avg": {
+              "precision": 0.06563759306058328,
+              "recall": 0.256198347107438,
+              "f1-score": 0.10450195737277077,
+              "support": 363.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              0,
+              0,
+              91,
+              0
+            ],
+            [
+              0,
+              0,
+              90,
+              0
+            ],
+            [
+              0,
+              0,
+              93,
+              0
+            ],
+            [
+              0,
+              0,
+              89,
+              0
+            ]
+          ],
+          "fit_seconds": 0.0010486999963177368,
+          "batch_predict_seconds": 0.00014970000484026968,
+          "fit_cpu_seconds": 0.0,
+          "batch_predict_cpu_seconds": 0.0,
+          "fold_estimator_joblib_bytes": 599
+        },
+        {
+          "fold": 1,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": null,
+          "classifier_max_iter": null,
+          "classifier_iteration_limit_reached": null,
+          "macro_f1": 0.10197368421052631,
+          "accuracy": 0.256198347107438,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 90.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.256198347107438,
+              "recall": 1.0,
+              "f1-score": 0.40789473684210525,
+              "support": 93.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 89.0
+            },
+            "accuracy": 0.256198347107438,
+            "macro avg": {
+              "precision": 0.0640495867768595,
+              "recall": 0.25,
+              "f1-score": 0.10197368421052631,
+              "support": 363.0
+            },
+            "weighted avg": {
+              "precision": 0.06563759306058328,
+              "recall": 0.256198347107438,
+              "f1-score": 0.10450195737277077,
+              "support": 363.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              0,
+              0,
+              91,
+              0
+            ],
+            [
+              0,
+              0,
+              90,
+              0
+            ],
+            [
+              0,
+              0,
+              93,
+              0
+            ],
+            [
+              0,
+              0,
+              89,
+              0
+            ]
+          ],
+          "fit_seconds": 0.0005909999890718609,
+          "batch_predict_seconds": 8.839998918119818e-05,
+          "fit_cpu_seconds": 0.0,
+          "batch_predict_cpu_seconds": 0.0,
+          "fold_estimator_joblib_bytes": 599
+        },
+        {
+          "fold": 2,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": null,
+          "classifier_max_iter": null,
+          "classifier_iteration_limit_reached": null,
+          "macro_f1": 0.1013215859030837,
+          "accuracy": 0.2541436464088398,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 89.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.2541436464088398,
+              "recall": 1.0,
+              "f1-score": 0.4052863436123348,
+              "support": 92.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 90.0
+            },
+            "accuracy": 0.2541436464088398,
+            "macro avg": {
+              "precision": 0.06353591160220995,
+              "recall": 0.25,
+              "f1-score": 0.1013215859030837,
+              "support": 362.0
+            },
+            "weighted avg": {
+              "precision": 0.06458899300998137,
+              "recall": 0.2541436464088398,
+              "f1-score": 0.10300094920534476,
+              "support": 362.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              0,
+              0,
+              91,
+              0
+            ],
+            [
+              0,
+              0,
+              89,
+              0
+            ],
+            [
+              0,
+              0,
+              92,
+              0
+            ],
+            [
+              0,
+              0,
+              90,
+              0
+            ]
+          ],
+          "fit_seconds": 0.0005001999961677939,
+          "batch_predict_seconds": 8.110000635497272e-05,
+          "fit_cpu_seconds": 0.0,
+          "batch_predict_cpu_seconds": 0.0,
+          "fold_estimator_joblib_bytes": 599
+        },
+        {
+          "fold": 3,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": null,
+          "classifier_max_iter": null,
+          "classifier_iteration_limit_reached": null,
+          "macro_f1": 0.1013215859030837,
+          "accuracy": 0.2541436464088398,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 90.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.2541436464088398,
+              "recall": 1.0,
+              "f1-score": 0.4052863436123348,
+              "support": 92.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 89.0
+            },
+            "accuracy": 0.2541436464088398,
+            "macro avg": {
+              "precision": 0.06353591160220995,
+              "recall": 0.25,
+              "f1-score": 0.1013215859030837,
+              "support": 362.0
+            },
+            "weighted avg": {
+              "precision": 0.06458899300998137,
+              "recall": 0.2541436464088398,
+              "f1-score": 0.10300094920534476,
+              "support": 362.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              0,
+              0,
+              91,
+              0
+            ],
+            [
+              0,
+              0,
+              90,
+              0
+            ],
+            [
+              0,
+              0,
+              92,
+              0
+            ],
+            [
+              0,
+              0,
+              89,
+              0
+            ]
+          ],
+          "fit_seconds": 0.0009041000012075529,
+          "batch_predict_seconds": 0.00012620000052265823,
+          "fit_cpu_seconds": 0.015625,
+          "batch_predict_cpu_seconds": 0.0,
+          "fold_estimator_joblib_bytes": 599
+        },
+        {
+          "fold": 4,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": null,
+          "classifier_max_iter": null,
+          "classifier_iteration_limit_reached": null,
+          "macro_f1": 0.1013215859030837,
+          "accuracy": 0.2541436464088398,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 90.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.2541436464088398,
+              "recall": 1.0,
+              "f1-score": 0.4052863436123348,
+              "support": 92.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 89.0
+            },
+            "accuracy": 0.2541436464088398,
+            "macro avg": {
+              "precision": 0.06353591160220995,
+              "recall": 0.25,
+              "f1-score": 0.1013215859030837,
+              "support": 362.0
+            },
+            "weighted avg": {
+              "precision": 0.06458899300998137,
+              "recall": 0.2541436464088398,
+              "f1-score": 0.10300094920534476,
+              "support": 362.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              0,
+              0,
+              91,
+              0
+            ],
+            [
+              0,
+              0,
+              90,
+              0
+            ],
+            [
+              0,
+              0,
+              92,
+              0
+            ],
+            [
+              0,
+              0,
+              89,
+              0
+            ]
+          ],
+          "fit_seconds": 0.0008347999973921105,
+          "batch_predict_seconds": 0.00012530000822152942,
+          "fit_cpu_seconds": 0.0,
+          "batch_predict_cpu_seconds": 0.0,
+          "fold_estimator_joblib_bytes": 599
+        }
+      ],
+      "warning_counts": {},
+      "summary": {
+        "macro_f1": {
+          "mean": 0.10158242522606073,
+          "std": 0.00031946162307339225
+        },
+        "accuracy": {
+          "mean": 0.2549655266882791,
+          "std": 0.001006593657141144
+        },
+        "fit_seconds": {
+          "mean": 0.000775759996031411,
+          "std": 0.00020224870637020783
+        },
+        "batch_predict_seconds": {
+          "mean": 0.00011414000182412565,
+          "std": 2.5646413696135316e-05
+        },
+        "fit_cpu_seconds": {
+          "mean": 0.003125,
+          "std": 0.00625
+        },
+        "batch_predict_cpu_seconds": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fold_estimator_joblib_bytes": {
+          "mean": 599.0,
+          "std": 0.0
+        }
+      },
+      "per_class": {
+        "comp.graphics": {
+          "precision": {
+            "mean": 0.0,
+            "std": 0.0
+          },
+          "recall": {
+            "mean": 0.0,
+            "std": 0.0
+          },
+          "f1-score": {
+            "mean": 0.0,
+            "std": 0.0
+          }
+        },
+        "comp.os.ms-windows.misc": {
+          "precision": {
+            "mean": 0.0,
+            "std": 0.0
+          },
+          "recall": {
+            "mean": 0.0,
+            "std": 0.0
+          },
+          "f1-score": {
+            "mean": 0.0,
+            "std": 0.0
+          }
+        },
+        "comp.sys.ibm.pc.hardware": {
+          "precision": {
+            "mean": 0.2549655266882791,
+            "std": 0.001006593657141144
+          },
+          "recall": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "f1-score": {
+            "mean": 0.4063297009042429,
+            "std": 0.001277846492293569
+          }
+        },
+        "comp.sys.mac.hardware": {
+          "precision": {
+            "mean": 0.0,
+            "std": 0.0
+          },
+          "recall": {
+            "mean": 0.0,
+            "std": 0.0
+          },
+          "f1-score": {
+            "mean": 0.0,
+            "std": 0.0
+          }
+        }
+      }
+    },
+    {
+      "name": "char",
+      "parameters": {
+        "memory": null,
+        "steps": [
+          [
+            "features",
+            {
+              "estimator": "sklearn.pipeline.Pipeline"
+            }
+          ],
+          [
+            "classifier",
+            {
+              "estimator": "sklearn.svm._classes.LinearSVC"
+            }
+          ]
+        ],
+        "transform_input": null,
+        "verbose": false,
+        "features": {
+          "estimator": "sklearn.pipeline.Pipeline"
+        },
+        "classifier": {
+          "estimator": "sklearn.svm._classes.LinearSVC"
+        },
+        "features__memory": null,
+        "features__steps": [
+          [
+            "tfidf",
+            {
+              "estimator": "sklearn.feature_extraction.text.TfidfVectorizer"
+            }
+          ]
+        ],
+        "features__transform_input": null,
+        "features__verbose": false,
+        "features__tfidf": {
+          "estimator": "sklearn.feature_extraction.text.TfidfVectorizer"
+        },
+        "features__tfidf__analyzer": "char_wb",
+        "features__tfidf__binary": false,
+        "features__tfidf__decode_error": "strict",
+        "features__tfidf__dtype": {
+          "callable": "numpy.float64"
+        },
+        "features__tfidf__encoding": "utf-8",
+        "features__tfidf__input": "content",
+        "features__tfidf__lowercase": true,
+        "features__tfidf__max_df": 1.0,
+        "features__tfidf__max_features": null,
+        "features__tfidf__min_df": 1,
+        "features__tfidf__ngram_range": [
+          3,
+          5
+        ],
+        "features__tfidf__norm": "l2",
+        "features__tfidf__preprocessor": null,
+        "features__tfidf__smooth_idf": true,
+        "features__tfidf__stop_words": null,
+        "features__tfidf__strip_accents": null,
+        "features__tfidf__sublinear_tf": true,
+        "features__tfidf__token_pattern": "(?u)\\b\\w\\w+\\b",
+        "features__tfidf__tokenizer": null,
+        "features__tfidf__use_idf": true,
+        "features__tfidf__vocabulary": null,
+        "classifier__C": 1.0,
+        "classifier__class_weight": null,
+        "classifier__dual": "auto",
+        "classifier__fit_intercept": true,
+        "classifier__intercept_scaling": 1,
+        "classifier__loss": "squared_hinge",
+        "classifier__max_iter": 5000,
+        "classifier__multi_class": "ovr",
+        "classifier__penalty": "l2",
+        "classifier__random_state": 42,
+        "classifier__tol": 0.0001,
+        "classifier__verbose": 0
+      },
+      "folds": [
+        {
+          "fold": 0,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": [
+            34
+          ],
+          "classifier_max_iter": 5000,
+          "classifier_iteration_limit_reached": false,
+          "macro_f1": 0.7814165710887389,
+          "accuracy": 0.7823691460055097,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.8181818181818182,
+              "recall": 0.8901098901098901,
+              "f1-score": 0.8526315789473684,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.7471264367816092,
+              "recall": 0.7222222222222222,
+              "f1-score": 0.7344632768361582,
+              "support": 90.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.7582417582417582,
+              "recall": 0.7419354838709677,
+              "f1-score": 0.75,
+              "support": 93.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.8023255813953488,
+              "recall": 0.7752808988764045,
+              "f1-score": 0.7885714285714286,
+              "support": 89.0
+            },
+            "accuracy": 0.7823691460055097,
+            "macro avg": {
+              "precision": 0.7814688986501336,
+              "recall": 0.7823871237698711,
+              "f1-score": 0.7814165710887389,
+              "support": 363.0
+            },
+            "weighted avg": {
+              "precision": 0.7813206199051235,
+              "recall": 0.7823691460055097,
+              "f1-score": 0.7813334042488207,
+              "support": 363.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              81,
+              4,
+              3,
+              3
+            ],
+            [
+              7,
+              65,
+              12,
+              6
+            ],
+            [
+              5,
+              11,
+              69,
+              8
+            ],
+            [
+              6,
+              7,
+              7,
+              69
+            ]
+          ],
+          "fit_seconds": 7.100604899998871,
+          "batch_predict_seconds": 0.7731114000052912,
+          "fit_cpu_seconds": 7.046875,
+          "batch_predict_cpu_seconds": 0.734375,
+          "fold_estimator_joblib_bytes": 32193607
+        },
+        {
+          "fold": 1,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": [
+            36
+          ],
+          "classifier_max_iter": 5000,
+          "classifier_iteration_limit_reached": false,
+          "macro_f1": 0.814216520533332,
+          "accuracy": 0.8154269972451791,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.8210526315789474,
+              "recall": 0.8571428571428571,
+              "f1-score": 0.8387096774193549,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.8080808080808081,
+              "recall": 0.8888888888888888,
+              "f1-score": 0.8465608465608465,
+              "support": 90.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.7777777777777778,
+              "recall": 0.6774193548387096,
+              "f1-score": 0.7241379310344828,
+              "support": 93.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.8522727272727273,
+              "recall": 0.8426966292134831,
+              "f1-score": 0.847457627118644,
+              "support": 89.0
+            },
+            "accuracy": 0.8154269972451791,
+            "macro avg": {
+              "precision": 0.8147959861775651,
+              "recall": 0.8165369325209847,
+              "f1-score": 0.814216520533332,
+              "support": 363.0
+            },
+            "weighted avg": {
+              "precision": 0.8144040447976942,
+              "recall": 0.8154269972451791,
+              "f1-score": 0.8134479703454648,
+              "support": 363.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              78,
+              5,
+              5,
+              3
+            ],
+            [
+              4,
+              80,
+              6,
+              0
+            ],
+            [
+              9,
+              11,
+              63,
+              10
+            ],
+            [
+              4,
+              3,
+              7,
+              75
+            ]
+          ],
+          "fit_seconds": 8.877016200000071,
+          "batch_predict_seconds": 0.9089436999929603,
+          "fit_cpu_seconds": 8.734375,
+          "batch_predict_cpu_seconds": 0.90625,
+          "fold_estimator_joblib_bytes": 41728823
+        },
+        {
+          "fold": 2,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": [
+            32
+          ],
+          "classifier_max_iter": 5000,
+          "classifier_iteration_limit_reached": false,
+          "macro_f1": 0.8009034015302727,
+          "accuracy": 0.8011049723756906,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.7623762376237624,
+              "recall": 0.8461538461538461,
+              "f1-score": 0.8020833333333334,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.8461538461538461,
+              "recall": 0.7415730337078652,
+              "f1-score": 0.7904191616766467,
+              "support": 89.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.7956989247311828,
+              "recall": 0.8043478260869565,
+              "f1-score": 0.8,
+              "support": 92.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.8111111111111111,
+              "recall": 0.8111111111111111,
+              "f1-score": 0.8111111111111111,
+              "support": 90.0
+            },
+            "accuracy": 0.8011049723756906,
+            "macro avg": {
+              "precision": 0.8038350299049755,
+              "recall": 0.8007964542649448,
+              "f1-score": 0.8009034015302727,
+              "support": 362.0
+            },
+            "weighted avg": {
+              "precision": 0.803558649189844,
+              "recall": 0.8011049723756906,
+              "f1-score": 0.8009306318302621,
+              "support": 362.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              77,
+              7,
+              5,
+              2
+            ],
+            [
+              10,
+              66,
+              5,
+              8
+            ],
+            [
+              7,
+              4,
+              74,
+              7
+            ],
+            [
+              7,
+              1,
+              9,
+              73
+            ]
+          ],
+          "fit_seconds": 7.33040279999841,
+          "batch_predict_seconds": 1.1817227999999886,
+          "fit_cpu_seconds": 7.234375,
+          "batch_predict_cpu_seconds": 1.140625,
+          "fold_estimator_joblib_bytes": 35749175
+        },
+        {
+          "fold": 3,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": [
+            34
+          ],
+          "classifier_max_iter": 5000,
+          "classifier_iteration_limit_reached": false,
+          "macro_f1": 0.7893365933693367,
+          "accuracy": 0.7900552486187845,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.7333333333333333,
+              "recall": 0.8461538461538461,
+              "f1-score": 0.7857142857142857,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.8131868131868132,
+              "recall": 0.8222222222222222,
+              "f1-score": 0.8176795580110497,
+              "support": 90.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.8051948051948052,
+              "recall": 0.6739130434782609,
+              "f1-score": 0.7337278106508875,
+              "support": 92.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.8202247191011236,
+              "recall": 0.8202247191011236,
+              "f1-score": 0.8202247191011236,
+              "support": 89.0
+            },
+            "accuracy": 0.7900552486187845,
+            "macro avg": {
+              "precision": 0.7929849177040188,
+              "recall": 0.7906284577388631,
+              "f1-score": 0.7893365933693367,
+              "support": 362.0
+            },
+            "weighted avg": {
+              "precision": 0.7928123441935596,
+              "recall": 0.7900552486187845,
+              "f1-score": 0.7889340298366744,
+              "support": 362.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              77,
+              6,
+              4,
+              4
+            ],
+            [
+              9,
+              74,
+              6,
+              1
+            ],
+            [
+              11,
+              8,
+              62,
+              11
+            ],
+            [
+              8,
+              3,
+              5,
+              73
+            ]
+          ],
+          "fit_seconds": 9.029804400008288,
+          "batch_predict_seconds": 0.7675961999921128,
+          "fit_cpu_seconds": 8.84375,
+          "batch_predict_cpu_seconds": 0.765625,
+          "fold_estimator_joblib_bytes": 44496295
+        },
+        {
+          "fold": 4,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": [
+            36
+          ],
+          "classifier_max_iter": 5000,
+          "classifier_iteration_limit_reached": false,
+          "macro_f1": 0.7571386193568888,
+          "accuracy": 0.7569060773480663,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.7777777777777778,
+              "recall": 0.7692307692307693,
+              "f1-score": 0.7734806629834254,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.7976190476190477,
+              "recall": 0.7444444444444445,
+              "f1-score": 0.7701149425287356,
+              "support": 90.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.717391304347826,
+              "recall": 0.717391304347826,
+              "f1-score": 0.717391304347826,
+              "support": 92.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.7395833333333334,
+              "recall": 0.797752808988764,
+              "f1-score": 0.7675675675675676,
+              "support": 89.0
+            },
+            "accuracy": 0.7569060773480663,
+            "macro avg": {
+              "precision": 0.7580928657694963,
+              "recall": 0.757204831752951,
+              "f1-score": 0.7571386193568888,
+              "support": 362.0
+            },
+            "weighted avg": {
+              "precision": 0.757973504779444,
+              "recall": 0.7569060773480663,
+              "f1-score": 0.7569353554491476,
+              "support": 362.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              70,
+              6,
+              10,
+              5
+            ],
+            [
+              7,
+              67,
+              8,
+              8
+            ],
+            [
+              7,
+              7,
+              66,
+              12
+            ],
+            [
+              6,
+              4,
+              8,
+              71
+            ]
+          ],
+          "fit_seconds": 8.639153800002532,
+          "batch_predict_seconds": 0.9690223999932641,
+          "fit_cpu_seconds": 8.5,
+          "batch_predict_cpu_seconds": 0.921875,
+          "fold_estimator_joblib_bytes": 41326999
+        }
+      ],
+      "warning_counts": {},
+      "summary": {
+        "macro_f1": {
+          "mean": 0.7886023411757138,
+          "std": 0.019233005374770993
+        },
+        "accuracy": {
+          "mean": 0.7891724883186461,
+          "std": 0.019595251588303678
+        },
+        "fit_seconds": {
+          "mean": 8.195396420001634,
+          "std": 0.8129631293983027
+        },
+        "batch_predict_seconds": {
+          "mean": 0.9200792999967234,
+          "std": 0.1522021084831492
+        },
+        "fit_cpu_seconds": {
+          "mean": 8.071875,
+          "std": 0.770716488891992
+        },
+        "batch_predict_cpu_seconds": {
+          "mean": 0.89375,
+          "std": 0.1440214827725364
+        },
+        "fold_estimator_joblib_bytes": {
+          "mean": 39098979.8,
+          "std": 4470268.937891518
+        }
+      },
+      "per_class": {
+        "comp.graphics": {
+          "precision": {
+            "mean": 0.7825443596991277,
+            "std": 0.03347869178301414
+          },
+          "recall": {
+            "mean": 0.8417582417582418,
+            "std": 0.039682351835753346
+          },
+          "f1-score": {
+            "mean": 0.8105239076795536,
+            "std": 0.030418600264950572
+          }
+        },
+        "comp.os.ms-windows.misc": {
+          "precision": {
+            "mean": 0.8024333903644247,
+            "std": 0.0320656972304574
+          },
+          "recall": {
+            "mean": 0.7838701622971286,
+            "std": 0.06267968772421932
+          },
+          "f1-score": {
+            "mean": 0.7918475571226874,
+            "std": 0.038543842013174005
+          }
+        },
+        "comp.sys.ibm.pc.hardware": {
+          "precision": {
+            "mean": 0.7708609140586701,
+            "std": 0.03118277766519855
+          },
+          "recall": {
+            "mean": 0.7230014025245441,
+            "std": 0.04794706107671526
+          },
+          "f1-score": {
+            "mean": 0.7450514092066394,
+            "std": 0.02957875939023129
+          }
+        },
+        "comp.sys.mac.hardware": {
+          "precision": {
+            "mean": 0.8051034944427288,
+            "std": 0.036851832333479474
+          },
+          "recall": {
+            "mean": 0.8094132334581772,
+            "std": 0.02248793990629311
+          },
+          "f1-score": {
+            "mean": 0.8069864906939749,
+            "std": 0.027287880393582507
+          }
+        }
+      }
+    },
+    {
+      "name": "word_char",
+      "parameters": {
+        "memory": null,
+        "steps": [
+          [
+            "features",
+            {
+              "estimator": "sklearn.pipeline.Pipeline"
+            }
+          ],
+          [
+            "classifier",
+            {
+              "estimator": "sklearn.svm._classes.LinearSVC"
+            }
+          ]
+        ],
+        "transform_input": null,
+        "verbose": false,
+        "features": {
+          "estimator": "sklearn.pipeline.Pipeline"
+        },
+        "classifier": {
+          "estimator": "sklearn.svm._classes.LinearSVC"
+        },
+        "features__memory": null,
+        "features__steps": [
+          [
+            "tfidf",
+            {
+              "estimator": "sklearn.pipeline.FeatureUnion"
+            }
+          ]
+        ],
+        "features__transform_input": null,
+        "features__verbose": false,
+        "features__tfidf": {
+          "estimator": "sklearn.pipeline.FeatureUnion"
+        },
+        "features__tfidf__n_jobs": null,
+        "features__tfidf__transformer_list": [
+          [
+            "word",
+            {
+              "estimator": "sklearn.feature_extraction.text.TfidfVectorizer"
+            }
+          ],
+          [
+            "char",
+            {
+              "estimator": "sklearn.feature_extraction.text.TfidfVectorizer"
+            }
+          ]
+        ],
+        "features__tfidf__transformer_weights": null,
+        "features__tfidf__verbose": false,
+        "features__tfidf__verbose_feature_names_out": true,
+        "features__tfidf__word": {
+          "estimator": "sklearn.feature_extraction.text.TfidfVectorizer"
+        },
+        "features__tfidf__char": {
+          "estimator": "sklearn.feature_extraction.text.TfidfVectorizer"
+        },
+        "features__tfidf__word__analyzer": "word",
+        "features__tfidf__word__binary": false,
+        "features__tfidf__word__decode_error": "strict",
+        "features__tfidf__word__dtype": {
+          "callable": "numpy.float64"
+        },
+        "features__tfidf__word__encoding": "utf-8",
+        "features__tfidf__word__input": "content",
+        "features__tfidf__word__lowercase": true,
+        "features__tfidf__word__max_df": 1.0,
+        "features__tfidf__word__max_features": null,
+        "features__tfidf__word__min_df": 1,
+        "features__tfidf__word__ngram_range": [
+          1,
+          2
+        ],
+        "features__tfidf__word__norm": "l2",
+        "features__tfidf__word__preprocessor": null,
+        "features__tfidf__word__smooth_idf": true,
+        "features__tfidf__word__stop_words": null,
+        "features__tfidf__word__strip_accents": null,
+        "features__tfidf__word__sublinear_tf": true,
+        "features__tfidf__word__token_pattern": "(?u)\\b\\w\\w+\\b",
+        "features__tfidf__word__tokenizer": null,
+        "features__tfidf__word__use_idf": true,
+        "features__tfidf__word__vocabulary": null,
+        "features__tfidf__char__analyzer": "char_wb",
+        "features__tfidf__char__binary": false,
+        "features__tfidf__char__decode_error": "strict",
+        "features__tfidf__char__dtype": {
+          "callable": "numpy.float64"
+        },
+        "features__tfidf__char__encoding": "utf-8",
+        "features__tfidf__char__input": "content",
+        "features__tfidf__char__lowercase": true,
+        "features__tfidf__char__max_df": 1.0,
+        "features__tfidf__char__max_features": null,
+        "features__tfidf__char__min_df": 1,
+        "features__tfidf__char__ngram_range": [
+          3,
+          5
+        ],
+        "features__tfidf__char__norm": "l2",
+        "features__tfidf__char__preprocessor": null,
+        "features__tfidf__char__smooth_idf": true,
+        "features__tfidf__char__stop_words": null,
+        "features__tfidf__char__strip_accents": null,
+        "features__tfidf__char__sublinear_tf": true,
+        "features__tfidf__char__token_pattern": "(?u)\\b\\w\\w+\\b",
+        "features__tfidf__char__tokenizer": null,
+        "features__tfidf__char__use_idf": true,
+        "features__tfidf__char__vocabulary": null,
+        "classifier__C": 1.0,
+        "classifier__class_weight": null,
+        "classifier__dual": "auto",
+        "classifier__fit_intercept": true,
+        "classifier__intercept_scaling": 1,
+        "classifier__loss": "squared_hinge",
+        "classifier__max_iter": 5000,
+        "classifier__multi_class": "ovr",
+        "classifier__penalty": "l2",
+        "classifier__random_state": 42,
+        "classifier__tol": 0.0001,
+        "classifier__verbose": 0
+      },
+      "folds": [
+        {
+          "fold": 0,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": [
+            42
+          ],
+          "classifier_max_iter": 5000,
+          "classifier_iteration_limit_reached": false,
+          "macro_f1": 0.7981261519430861,
+          "accuracy": 0.7988980716253443,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.82,
+              "recall": 0.9010989010989011,
+              "f1-score": 0.8586387434554974,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.7362637362637363,
+              "recall": 0.7444444444444445,
+              "f1-score": 0.7403314917127072,
+              "support": 90.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.8089887640449438,
+              "recall": 0.7741935483870968,
+              "f1-score": 0.7912087912087912,
+              "support": 93.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.8313253012048193,
+              "recall": 0.7752808988764045,
+              "f1-score": 0.8023255813953488,
+              "support": 89.0
+            },
+            "accuracy": 0.7988980716253443,
+            "macro avg": {
+              "precision": 0.7991444503783748,
+              "recall": 0.7987544482017116,
+              "f1-score": 0.7981261519430861,
+              "support": 363.0
+            },
+            "weighted avg": {
+              "precision": 0.7991946091656884,
+              "recall": 0.7988980716253443,
+              "f1-score": 0.7982241163504064,
+              "support": 363.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              82,
+              5,
+              1,
+              3
+            ],
+            [
+              7,
+              67,
+              11,
+              5
+            ],
+            [
+              4,
+              11,
+              72,
+              6
+            ],
+            [
+              7,
+              8,
+              5,
+              69
+            ]
+          ],
+          "fit_seconds": 9.654379599989625,
+          "batch_predict_seconds": 1.0809352999931434,
+          "fit_cpu_seconds": 9.515625,
+          "batch_predict_cpu_seconds": 1.0625,
+          "fold_estimator_joblib_bytes": 42885367
+        },
+        {
+          "fold": 1,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": [
+            42
+          ],
+          "classifier_max_iter": 5000,
+          "classifier_iteration_limit_reached": false,
+          "macro_f1": 0.8254769027420235,
+          "accuracy": 0.8264462809917356,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.8404255319148937,
+              "recall": 0.8681318681318682,
+              "f1-score": 0.8540540540540541,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.8163265306122449,
+              "recall": 0.8888888888888888,
+              "f1-score": 0.851063829787234,
+              "support": 90.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.7926829268292683,
+              "recall": 0.6989247311827957,
+              "f1-score": 0.7428571428571429,
+              "support": 93.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.8539325842696629,
+              "recall": 0.8539325842696629,
+              "f1-score": 0.8539325842696629,
+              "support": 89.0
+            },
+            "accuracy": 0.8264462809917356,
+            "macro avg": {
+              "precision": 0.8258418934065174,
+              "recall": 0.8274695181183039,
+              "f1-score": 0.8254769027420235,
+              "support": 363.0
+            },
+            "weighted avg": {
+              "precision": 0.8255306428498054,
+              "recall": 0.8264462809917356,
+              "f1-score": 0.8247944294365958,
+              "support": 363.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              79,
+              4,
+              5,
+              3
+            ],
+            [
+              3,
+              80,
+              6,
+              1
+            ],
+            [
+              9,
+              10,
+              65,
+              9
+            ],
+            [
+              3,
+              4,
+              6,
+              76
+            ]
+          ],
+          "fit_seconds": 10.918422000002465,
+          "batch_predict_seconds": 1.143603800010169,
+          "fit_cpu_seconds": 10.671875,
+          "batch_predict_cpu_seconds": 1.140625,
+          "fold_estimator_joblib_bytes": 52518807
+        },
+        {
+          "fold": 2,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": [
+            36
+          ],
+          "classifier_max_iter": 5000,
+          "classifier_iteration_limit_reached": false,
+          "macro_f1": 0.7918724019505035,
+          "accuracy": 0.7928176795580111,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.7572815533980582,
+              "recall": 0.8571428571428571,
+              "f1-score": 0.8041237113402062,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.8378378378378378,
+              "recall": 0.6966292134831461,
+              "f1-score": 0.7607361963190185,
+              "support": 89.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.7676767676767676,
+              "recall": 0.8260869565217391,
+              "f1-score": 0.7958115183246073,
+              "support": 92.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.8255813953488372,
+              "recall": 0.7888888888888889,
+              "f1-score": 0.8068181818181818,
+              "support": 90.0
+            },
+            "accuracy": 0.7928176795580111,
+            "macro avg": {
+              "precision": 0.7970943885653753,
+              "recall": 0.7921869790091578,
+              "f1-score": 0.7918724019505035,
+              "support": 362.0
+            },
+            "weighted avg": {
+              "precision": 0.7967093291006874,
+              "recall": 0.7928176795580111,
+              "f1-score": 0.7920140200382643,
+              "support": 362.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              78,
+              5,
+              5,
+              3
+            ],
+            [
+              12,
+              62,
+              7,
+              8
+            ],
+            [
+              8,
+              4,
+              76,
+              4
+            ],
+            [
+              5,
+              3,
+              11,
+              71
+            ]
+          ],
+          "fit_seconds": 9.29673790000379,
+          "batch_predict_seconds": 1.4803109999920707,
+          "fit_cpu_seconds": 9.203125,
+          "batch_predict_cpu_seconds": 1.421875,
+          "fold_estimator_joblib_bytes": 46170775
+        },
+        {
+          "fold": 3,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": [
+            41
+          ],
+          "classifier_max_iter": 5000,
+          "classifier_iteration_limit_reached": false,
+          "macro_f1": 0.7977444025963764,
+          "accuracy": 0.7983425414364641,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.7623762376237624,
+              "recall": 0.8461538461538461,
+              "f1-score": 0.8020833333333334,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.7894736842105263,
+              "recall": 0.8333333333333334,
+              "f1-score": 0.8108108108108109,
+              "support": 90.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.810126582278481,
+              "recall": 0.6956521739130435,
+              "f1-score": 0.7485380116959064,
+              "support": 92.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.8390804597701149,
+              "recall": 0.8202247191011236,
+              "f1-score": 0.8295454545454546,
+              "support": 89.0
+            },
+            "accuracy": 0.7983425414364641,
+            "macro avg": {
+              "precision": 0.8002642409707211,
+              "recall": 0.7988410181253366,
+              "f1-score": 0.7977444025963764,
+              "support": 362.0
+            },
+            "weighted avg": {
+              "precision": 0.8001068389278183,
+              "recall": 0.7983425414364641,
+              "f1-score": 0.7973966818698209,
+              "support": 362.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              77,
+              7,
+              5,
+              2
+            ],
+            [
+              9,
+              75,
+              5,
+              1
+            ],
+            [
+              8,
+              9,
+              64,
+              11
+            ],
+            [
+              7,
+              4,
+              5,
+              73
+            ]
+          ],
+          "fit_seconds": 11.566367100007483,
+          "batch_predict_seconds": 0.8327480000007199,
+          "fit_cpu_seconds": 11.453125,
+          "batch_predict_cpu_seconds": 0.8125,
+          "fold_estimator_joblib_bytes": 55929415
+        },
+        {
+          "fold": 4,
+          "fit_warning_counts": {},
+          "predict_warning_counts": {},
+          "fit_convergence_warning": false,
+          "classifier_n_iter": [
+            45
+          ],
+          "classifier_max_iter": 5000,
+          "classifier_iteration_limit_reached": false,
+          "macro_f1": 0.8013556614890086,
+          "accuracy": 0.8011049723756906,
+          "classification_report": {
+            "comp.graphics": {
+              "precision": 0.7604166666666666,
+              "recall": 0.8021978021978022,
+              "f1-score": 0.7807486631016043,
+              "support": 91.0
+            },
+            "comp.os.ms-windows.misc": {
+              "precision": 0.8554216867469879,
+              "recall": 0.7888888888888889,
+              "f1-score": 0.8208092485549133,
+              "support": 90.0
+            },
+            "comp.sys.ibm.pc.hardware": {
+              "precision": 0.7954545454545454,
+              "recall": 0.7608695652173914,
+              "f1-score": 0.7777777777777778,
+              "support": 92.0
+            },
+            "comp.sys.mac.hardware": {
+              "precision": 0.8,
+              "recall": 0.8539325842696629,
+              "f1-score": 0.8260869565217391,
+              "support": 89.0
+            },
+            "accuracy": 0.8011049723756906,
+            "macro avg": {
+              "precision": 0.8028232247170499,
+              "recall": 0.8014722101434363,
+              "f1-score": 0.8013556614890086,
+              "support": 362.0
+            },
+            "weighted avg": {
+              "precision": 0.8026731675572202,
+              "recall": 0.8011049723756906,
+              "f1-score": 0.8011001530336425,
+              "support": 362.0
+            }
+          },
+          "confusion_matrix_rows_true_columns_predicted": [
+            [
+              73,
+              6,
+              6,
+              6
+            ],
+            [
+              9,
+              71,
+              7,
+              3
+            ],
+            [
+              8,
+              4,
+              70,
+              10
+            ],
+            [
+              6,
+              2,
+              5,
+              76
+            ]
+          ],
+          "fit_seconds": 11.12934289999248,
+          "batch_predict_seconds": 1.1025033999903826,
+          "fit_cpu_seconds": 10.90625,
+          "batch_predict_cpu_seconds": 1.09375,
+          "fold_estimator_joblib_bytes": 52432791
+        }
+      ],
+      "warning_counts": {},
+      "summary": {
+        "macro_f1": {
+          "mean": 0.8029151041441995,
+          "std": 0.011688268535445861
+        },
+        "accuracy": {
+          "mean": 0.803521909197449,
+          "std": 0.011782653879611424
+        },
+        "fit_seconds": {
+          "mean": 10.513049899999169,
+          "std": 0.8798125130488234
+        },
+        "batch_predict_seconds": {
+          "mean": 1.128020299997297,
+          "std": 0.20707748469212264
+        },
+        "fit_cpu_seconds": {
+          "mean": 10.35,
+          "std": 0.8533939594349143
+        },
+        "batch_predict_cpu_seconds": {
+          "mean": 1.10625,
+          "std": 0.19450457899494294
+        },
+        "fold_estimator_joblib_bytes": {
+          "mean": 49987431.0,
+          "std": 4747652.049627563
+        }
+      },
+      "per_class": {
+        "comp.graphics": {
+          "precision": {
+            "mean": 0.7880999979206762,
+            "std": 0.03502406839979288
+          },
+          "recall": {
+            "mean": 0.8549450549450549,
+            "std": 0.03215107436995119
+          },
+          "f1-score": {
+            "mean": 0.8199297010569391,
+            "std": 0.030875029774865333
+          }
+        },
+        "comp.os.ms-windows.misc": {
+          "precision": {
+            "mean": 0.8070646951342667,
+            "std": 0.0416974483353933
+          },
+          "recall": {
+            "mean": 0.7904369538077403,
+            "std": 0.06700818228389537
+          },
+          "f1-score": {
+            "mean": 0.7967503154369368,
+            "std": 0.040513178301089275
+          }
+        },
+        "comp.sys.ibm.pc.hardware": {
+          "precision": {
+            "mean": 0.7949859172568012,
+            "std": 0.015340355168982175
+          },
+          "recall": {
+            "mean": 0.7511453950444134,
+            "std": 0.04908871524170062
+          },
+          "f1-score": {
+            "mean": 0.7712386483728451,
+            "std": 0.021754178986139516
+          }
+        },
+        "comp.sys.mac.hardware": {
+          "precision": {
+            "mean": 0.8299839481186868,
+            "std": 0.01775670319340554
+          },
+          "recall": {
+            "mean": 0.8184519350811487,
+            "std": 0.032430256748953834
+          },
+          "f1-score": {
+            "mean": 0.8237417517100774,
+            "std": 0.018415911010244767
+          }
+        }
+      }
+    }
+  ],
+  "versions": {
+    "python": "3.12.0",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "joblib": "1.6.0",
+    "threadpoolctl": "3.8.0"
+  },
+  "platform": {
+    "system": "Windows",
+    "machine": "AMD64"
+  },
+  "limitations": "CV means are unweighted across five folds; std uses ddof=0 and is not a confidence interval. Near-duplicates/threads are not detected. Timings are one local in-process batch per fold, not HTTP latency. Process CPU timings exclude sleeping/waiting and include all threads in this process, not child processes. Warnings are attributed to candidate/fold/fit or predict without message text. No warning is not proof of convergence; n_iter metadata belongs to the final classifier only, and reaching max_iter is a diagnostic flag. Uncompressed fold estimator bytes are not final-model size or RAM. No independent quality claim.",
+  "ablation_protocol_version": 1,
+  "unattributed_warning_counts": {},
+  "evaluated_candidates": [
+    "majority",
+    "char",
+    "word_char"
+  ],
+  "full_ablation": false,
+  "planned_fits": 15,
+  "svd_components": 128,
+  "contrasts": [
+    {
+      "candidate": "word_char",
+      "reference": "char",
+      "fold_differences": [
+        {
+          "fold": 0,
+          "macro_f1": 0.01670958085434726,
+          "accuracy": 0.016528925619834656
+        },
+        {
+          "fold": 1,
+          "macro_f1": 0.01126038220869141,
+          "accuracy": 0.011019283746556474
+        },
+        {
+          "fold": 2,
+          "macro_f1": -0.009030999579769272,
+          "accuracy": -0.008287292817679481
+        },
+        {
+          "fold": 3,
+          "macro_f1": 0.008407809227039653,
+          "accuracy": 0.008287292817679592
+        },
+        {
+          "fold": 4,
+          "macro_f1": 0.044217042132119855,
+          "accuracy": 0.04419889502762431
+        }
+      ],
+      "summary": {
+        "macro_f1": {
+          "mean": 0.01431276296848578,
+          "std": 0.017257620955248968
+        },
+        "accuracy": {
+          "mean": 0.01434942087880311,
+          "std": 0.01706459120402757
+        }
+      },
+      "macro_f1_wins": 4
+    }
+  ],
+  "ablation_limitations": "Fixed C=1 and equal branch weights; feature scaling changes effective regularization. SVD is tested only on the combined branch at one rank. Warnings are counted without private messages. Paired differences are descriptive, not independent samples or significance tests. Choosing the maximum CV score induces selection bias; no final refit, validation or test evaluation.",
+  "prepared_data_sha256": "7be15010eceae9850020be4e81811ebbcce9ddcfc2d2976c92b48d898a3cd76d"
+}

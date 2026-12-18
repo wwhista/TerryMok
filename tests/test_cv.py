@@ -3,12 +3,15 @@
 import json
 import subprocess
 import sys
+import warnings
+from itertools import count
 
 import joblib
 import numpy as np
 import pytest
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.dummy import DummyClassifier
+from sklearn.exceptions import ConvergenceWarning
 
 from terrymok import cv
 from terrymok.models import cv_candidates
@@ -158,3 +161,57 @@ def test_cli_runs_real_five_fold_fixture_and_has_private_failures(tmp_path):
     assert result.returncode == 1
     assert output.read_bytes() == saved
     assert b"private-marker" not in result.stdout + result.stderr
+
+
+class DiagnosticClassifier(RecordingClassifier):
+    def __init__(self, tag="diagnostic", max_iter=5):
+        super().__init__(tag)
+        self.max_iter = max_iter
+
+    def fit(self, texts, targets):
+        super().fit(texts, targets)
+        self.n_iter_ = np.array([2, self.max_iter])
+        if "graphics rendering unique0" not in texts:
+            warnings.warn("private-fit-message", ConvergenceWarning)
+        return self
+
+    def predict(self, texts):
+        warnings.warn("private-predict-message", UserWarning)
+        return super().predict(texts)
+
+
+def test_warnings_are_attributed_to_candidate_fold_and_phase_without_messages():
+    with warnings.catch_warnings(record=True) as escaped:
+        warnings.simplefilter("always")
+        report = cv.compare_cv(training_rows(), ["graphics", "hardware"], {
+            "diagnostic": DiagnosticClassifier(), "clean": RecordingClassifier("clean")})
+    assert not escaped
+    noisy, clean = report["candidates"]
+    assert report["status"] == "complete_with_warnings"
+    assert report["warning_counts"] == noisy["warning_counts"] == {"ConvergenceWarning": 1, "UserWarning": 5}
+    assert clean["warning_counts"] == {}
+    expected_fold = next(i for i, (_, heldout) in enumerate(cv.training_folds(
+        training_rows(), ["graphics", "hardware"])[2]) if 0 in heldout)
+    for row in noisy["folds"]:
+        assert row["fit_convergence_warning"] == (row["fold"] == expected_fold)
+        assert row["fit_warning_counts"] == ({"ConvergenceWarning": 1} if row["fold"] == expected_fold else {})
+        assert row["predict_warning_counts"] == {"UserWarning": 1}
+        assert row["classifier_n_iter"] == [2, 5]
+        assert row["classifier_iteration_limit_reached"] is True
+    assert all(row["classifier_n_iter"] is None for row in clean["folds"])
+    serialized = json.dumps(report, allow_nan=False)
+    assert "private-fit-message" not in serialized and "private-predict-message" not in serialized
+
+
+def test_wall_clock_pause_is_not_counted_as_process_cpu_time(monkeypatch):
+    wall, cpu = count(0, 10000), count(0, .25)
+    monkeypatch.setattr(cv, "perf_counter", lambda: next(wall))
+    monkeypatch.setattr(cv, "process_time", lambda: next(cpu))
+    report = cv.compare_cv(training_rows(), ["graphics", "hardware"], {
+        "majority": DummyClassifier(strategy="most_frequent")})
+    assert report["status"] == "complete" and report["warning_counts"] == {}
+    for row in report["candidates"][0]["folds"]:
+        assert row["fit_seconds"] == row["batch_predict_seconds"] == 10000
+        assert row["fit_cpu_seconds"] == row["batch_predict_cpu_seconds"] == .25
+        assert row["classifier_n_iter"] is row["classifier_max_iter"] is None
+        assert row["classifier_iteration_limit_reached"] is None

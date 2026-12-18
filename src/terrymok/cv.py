@@ -5,9 +5,11 @@ import hashlib
 import io
 import json
 import platform
+import warnings
+from collections import Counter
 from numbers import Integral
 from pathlib import Path
-from time import perf_counter
+from time import perf_counter, process_time
 
 import joblib
 import numpy as np
@@ -15,8 +17,10 @@ import scipy
 import sklearn
 import threadpoolctl
 from sklearn.base import BaseEstimator, clone
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 from sklearn.model_selection import StratifiedKFold
+from sklearn.pipeline import Pipeline
 
 from terrymok.data import RANDOM_STATE, fingerprint
 from terrymok.models import cv_candidates
@@ -45,6 +49,23 @@ def parameter_value(value):
 
 def mean_std(values):
     return {"mean": float(np.mean(values)), "std": float(np.std(values, ddof=0))}
+
+
+def iteration_diagnostics(estimator):
+    """Record the final classifier's public iteration metadata, when available."""
+    while isinstance(estimator, Pipeline):
+        estimator = estimator.steps[-1][1]
+    iterations = getattr(estimator, "n_iter_", None)
+    limit = getattr(estimator, "max_iter", None)
+    limit = int(limit) if isinstance(limit, Integral) and not isinstance(limit, bool) and limit > 0 else None
+    if iterations is not None:
+        values = np.asarray(iterations)
+        if values.dtype.kind not in "iu" or (values < 0).any():
+            raise ValueError("Invalid classifier iteration metadata")
+        iterations = [int(value) for value in values.reshape(-1)]
+    return {"classifier_n_iter": iterations, "classifier_max_iter": limit,
+        "classifier_iteration_limit_reached": None if iterations is None or limit is None
+            else any(value >= limit for value in iterations)}
 
 
 def training_folds(train, labels, seed=RANDOM_STATE):
@@ -87,22 +108,34 @@ def compare_cv(train, labels, models=None, seed=RANDOM_STATE, progress=None):
         raise ValueError("At least one named candidate is required")
     class_ids = list(range(len(labels)))
     results = []
+    run_warnings = Counter()
     for candidate_index, (name, prototype) in enumerate(models.items(), start=1):
         if progress is not None:
             progress(f"Fitting candidate {candidate_index}/{len(models)}: {name}")
         parameters = {key: parameter_value(value) for key, value in prototype.get_params(deep=True).items()}
         scores = []
+        candidate_warnings = Counter()
         # Bound native math threads too; no nested process/thread pools are created.
         with threadpoolctl.threadpool_limits(limits=1):
             for fold, (fit, heldout) in enumerate(folds):
                 fitted = clone(prototype)
-                started = perf_counter()
-                fitted.fit([texts[index] for index in fit], targets[fit])
-                fit_seconds = perf_counter() - started
+                with warnings.catch_warnings(record=True) as fit_warnings:
+                    warnings.simplefilter("always")
+                    started, cpu_started = perf_counter(), process_time()
+                    fitted.fit([texts[index] for index in fit], targets[fit])
+                    fit_cpu_seconds = process_time() - cpu_started
+                    fit_seconds = perf_counter() - started
                 query = [texts[index] for index in heldout]
-                started = perf_counter()
-                predictions = np.asarray(fitted.predict(query))
-                predict_seconds = perf_counter() - started
+                with warnings.catch_warnings(record=True) as predict_warnings:
+                    warnings.simplefilter("always")
+                    started, cpu_started = perf_counter(), process_time()
+                    predictions = np.asarray(fitted.predict(query))
+                    predict_cpu_seconds = process_time() - cpu_started
+                    predict_seconds = perf_counter() - started
+                fit_counts = Counter(item.category.__name__ for item in fit_warnings)
+                predict_counts = Counter(item.category.__name__ for item in predict_warnings)
+                candidate_warnings.update(fit_counts)
+                candidate_warnings.update(predict_counts)
                 if (predictions.shape != (len(heldout),) or predictions.dtype.kind not in "iu"
                         or not np.isin(predictions, class_ids).all()):
                     raise ValueError("Invalid candidate prediction count or class IDs")
@@ -110,6 +143,10 @@ def compare_cv(train, labels, models=None, seed=RANDOM_STATE, progress=None):
                     joblib.dump(fitted, buffer, compress=0)
                     estimator_bytes = buffer.tell()
                 scores.append({"fold": fold,
+                    "fit_warning_counts": dict(fit_counts), "predict_warning_counts": dict(predict_counts),
+                    "fit_convergence_warning": any(issubclass(item.category, ConvergenceWarning)
+                                                   for item in fit_warnings),
+                    **iteration_diagnostics(fitted),
                     "macro_f1": float(f1_score(targets[heldout], predictions, labels=class_ids,
                                                average="macro", zero_division=0)),
                     "accuracy": float(accuracy_score(targets[heldout], predictions)),
@@ -118,21 +155,30 @@ def compare_cv(train, labels, models=None, seed=RANDOM_STATE, progress=None):
                     "confusion_matrix_rows_true_columns_predicted": confusion_matrix(
                         targets[heldout], predictions, labels=class_ids).tolist(),
                     "fit_seconds": fit_seconds, "batch_predict_seconds": predict_seconds,
+                    "fit_cpu_seconds": fit_cpu_seconds, "batch_predict_cpu_seconds": predict_cpu_seconds,
                     "fold_estimator_joblib_bytes": estimator_bytes})
                 del fitted
-        metrics = ("macro_f1", "accuracy", "fit_seconds", "batch_predict_seconds", "fold_estimator_joblib_bytes")
+        metrics = ("macro_f1", "accuracy", "fit_seconds", "batch_predict_seconds",
+                   "fit_cpu_seconds", "batch_predict_cpu_seconds", "fold_estimator_joblib_bytes")
+        run_warnings.update(candidate_warnings)
         results.append({"name": name, "parameters": parameters, "folds": scores,
+            "warning_counts": dict(candidate_warnings),
             "summary": {metric: mean_std([row[metric] for row in scores]) for metric in metrics},
             "per_class": {label: {metric: mean_std([row["classification_report"][label][metric]
                 for row in scores]) for metric in ("precision", "recall", "f1-score")} for label in labels}})
     best = max(results, key=lambda row: row["summary"]["macro_f1"]["mean"])
     return {"protocol": "Five identical stratified folds within train only; no validation/test access or final refit",
+        "diagnostics_version": 1, "warning_counts": dict(run_warnings),
+        "status": "complete_with_warnings" if run_warnings else "complete",
         "random_state": seed, "n_splits": FOLDS, "native_thread_limit": 1,
         "train_size": len(texts), "labels": list(labels), "folds": fold_info,
         "fold_assignment_sha256": fold_digest,
         "selection_metric": "mean_cv_macro_f1", "best_candidate_by_cv": best["name"],
         "validation_evaluated": False, "test_evaluated": False, "serving_artifact_replaced": False,
         "candidates": results,
+        "diagnostics_limitations": "Process CPU timings exclude sleeping/waiting and include all threads in this process, not child processes. "
+            "Warnings are attributed to candidate/fold/fit or predict without message text. No warning is not proof of convergence; "
+            "n_iter metadata belongs to the final classifier only, and reaching max_iter is a diagnostic flag.",
         "versions": {"python": platform.python_version(), "sklearn": sklearn.__version__,
             "numpy": np.__version__, "scipy": scipy.__version__, "joblib": joblib.__version__,
             "threadpoolctl": threadpoolctl.__version__},
@@ -175,7 +221,8 @@ def main():
         report = run(args.input, args.output, args.models, args.seed)
     except (OSError, ValueError, TypeError, KeyError, EOFError) as error:
         parser.exit(1, f"CV comparison failed ({type(error).__name__}); no successful report produced.\n")
-    print(json.dumps({"best_candidate_by_cv": report["best_candidate_by_cv"],
+    print(json.dumps({"status": report["status"], "warning_counts": report["warning_counts"],
+        "best_candidate_by_cv": report["best_candidate_by_cv"],
         "mean_cv_macro_f1": {row["name"]: row["summary"]["macro_f1"]["mean"]
                              for row in report["candidates"]}}, indent=2))
 

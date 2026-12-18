@@ -66,6 +66,14 @@ estimator size. One run-wide convergence warning remains unattributed, so conver
 must be established before finalist selection. No serving replacement or independent
 quality claim follows from these CV scores; interrupted timings are not benchmarks.
 
+[Training diagnostics](docs/training-diagnostics.md) now attribute warnings to
+candidate/fold/fit or predict, record classifier iterations, and separate process
+CPU time from elapsed time. The ablation command supports explicit diagnostic
+subsets; the original full report retains its original limitations.
+The 15-fit diagnostic replay reproduced Dummy/character/union scores and confusion
+matrices with no warnings. Character SVM used 32–36 iterations and the union 36–45
+out of 5000. Other ablation variants still need attribution of the old warning.
+
 ## Bounded parameter search
 
 The [predeclared C/ngram search](docs/linear-search.md) completed 12 configurations

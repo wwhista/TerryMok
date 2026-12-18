@@ -63,6 +63,11 @@ The measured SVD128 union is about 940 MiB versus 47.7 MiB for the full sparse
 union, while its macro-F1 falls from 0.8029 to 0.7506. Keep this negative result.
 One unattributed convergence warning prevents treating the comparison as fully
 convergence-verified; diagnose it before selecting a finalist.
+New [diagnostic replays](docs/training-diagnostics.md) keep warning counts per
+candidate/fold and phase, classifier iteration counts, and process CPU timings.
+Missing iteration metadata stays null. No warning alone is not a proof of
+convergence; an iteration-limit flag is a signal to investigate. CPU time excludes
+sleep and waiting, whereas elapsed time describes the full wait seen by a user.
 
 1. Why can accuracy hide poor performance on a smaller class? What does macro-F1 average?
 2. How can fitting IDF or SVD before CV leak information even without labels?

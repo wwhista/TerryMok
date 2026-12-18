@@ -58,7 +58,8 @@ one run-wide convergence warning requires a diagnostic follow-up before selectio
 1. Train-focused EDA with pandas/matplotlib and an executed research notebook.
 2. Extend the implemented NB/LR/SVM five-fold CV with CatBoost once dependencies
    are available; keep validation separate. The first fixed-baseline run is complete.
-3. Attribute convergence warnings per fold, establish convergence, and finish
+3. Use the implemented [per-fold diagnostics](training-diagnostics.md) to investigate
+   remaining warnings, establish convergence, and finish
    remaining searches and frozen finalist validation. The first bounded C/ngram
    search and fixed statistical/SVD/union ablation are complete, including losers.
 4. Refusal/OOD development/evaluation separation and error/feature interpretation.

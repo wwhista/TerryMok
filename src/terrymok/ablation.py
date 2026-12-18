@@ -47,6 +47,8 @@ def paired_contrasts(candidates):
               ("word_char_svd", "word_char"), ("word_char_svd_stats", "word_char_stats")]
     contrasts = []
     for candidate, reference in pairs:
+        if candidate not in by_name or reference not in by_name:
+            continue
         left, right = by_name[candidate]["folds"], by_name[reference]["folds"]
         if [row["fold"] for row in left] != list(range(FOLDS)) or [row["fold"] for row in right] != list(range(FOLDS)):
             raise ValueError("Contrasts require five matching ordered folds")
@@ -60,15 +62,28 @@ def paired_contrasts(candidates):
     return contrasts
 
 
-def compare_ablation(train, labels, svd_components=128, seed=RANDOM_STATE, progress=None):
+def selected_candidates(svd_components, seed, names):
     models = ablation_candidates(svd_components, seed)
+    if names is not None:
+        if not names or len(set(names)) != len(names) or not set(names).issubset(models):
+            raise ValueError("Choose distinct known ablation candidates")
+        models = {name: models[name] for name in names}
+    return models
+
+
+def compare_ablation(train, labels, svd_components=128, seed=RANDOM_STATE, progress=None, names=None):
+    models = selected_candidates(svd_components, seed, names)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         report = compare_cv(train, labels, models, seed, progress=progress)
+    unattributed = Counter(warning.category.__name__ for warning in caught)
+    counts = Counter(report["warning_counts"])
+    counts.update(unattributed)
     report.update(
         ablation_protocol_version=1,
-        status="complete_with_warnings" if caught else "complete",
-        warning_counts=dict(Counter(warning.category.__name__ for warning in caught)),
+        status="complete_with_warnings" if counts else "complete",
+        warning_counts=dict(counts), unattributed_warning_counts=dict(unattributed),
+        evaluated_candidates=list(models), full_ablation=len(models) == 9,
         planned_fits=FOLDS * len(models), svd_components=svd_components,
         contrasts=paired_contrasts(report["candidates"]),
         ablation_limitations="Fixed C=1 and equal branch weights; feature scaling changes effective regularization. "
@@ -79,16 +94,16 @@ def compare_ablation(train, labels, svd_components=128, seed=RANDOM_STATE, progr
     return report
 
 
-def run(input_path, output_path, svd_components=128, seed=RANDOM_STATE, progress=None):
+def run(input_path, output_path, svd_components=128, seed=RANDOM_STATE, progress=None, names=None):
     source, destination = Path(input_path), Path(output_path)
     if (destination.exists() or source.resolve() == destination.resolve()
             or not destination.parent.is_dir()):
         raise ValueError("Output must be new, separate from input and in an existing directory")
-    ablation_candidates(svd_components, seed)  # Validate settings before deserialization.
+    selected_candidates(svd_components, seed, names)  # Validate settings before deserialization.
     raw = source.read_bytes()
     # Only the owner's trusted local preparation output; never third-party joblib.
     prepared = joblib.load(io.BytesIO(raw))
-    report = compare_ablation(prepared["splits"]["train"], prepared["labels"], svd_components, seed, progress)
+    report = compare_ablation(prepared["splits"]["train"], prepared["labels"], svd_components, seed, progress, names)
     report["prepared_data_sha256"] = hashlib.sha256(raw).hexdigest()
     with destination.open("x", encoding="utf-8") as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
@@ -102,10 +117,12 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--svd-components", type=int, default=128)
     parser.add_argument("--seed", type=int, default=RANDOM_STATE)
+    parser.add_argument("--models", nargs="+", choices=list(ablation_candidates()),
+                        help="Optional diagnostic subset; omitted means all nine variants")
     args = parser.parse_args()
     try:
         report = run(args.input, args.output, args.svd_components, args.seed,
-                     lambda message: print(message, file=sys.stderr, flush=True))
+                     lambda message: print(message, file=sys.stderr, flush=True), args.models)
     except (OSError, ValueError, TypeError, KeyError, EOFError) as error:
         parser.exit(1, f"Feature ablation failed ({type(error).__name__}); no successful report produced.\n")
     print(json.dumps({"status": report["status"], "best_candidate_by_cv": report["best_candidate_by_cv"],

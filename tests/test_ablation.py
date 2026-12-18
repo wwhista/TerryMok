@@ -100,6 +100,7 @@ def test_warning_messages_are_private_and_not_reported_as_clean(monkeypatch):
     report = ablation.compare_ablation(rows(), ["graphics", "hardware"], svd_components=2)
     assert report["status"] == "complete_with_warnings"
     assert report["warning_counts"]["ConvergenceWarning"] >= 1
+    assert report["unattributed_warning_counts"] == {"ConvergenceWarning": 1}
     assert "private-message-marker" not in json.dumps(report)
 
 
@@ -117,3 +118,34 @@ def test_cli_success_and_bad_rank_failure_preserve_private_input(tmp_path):
     assert b"Fitting candidate 9/9" in success.stderr
     assert len(json.loads(success.stdout)["mean_cv_macro_f1"]) == 9
     assert b"private-marker" not in success.stdout + success.stderr + output.read_bytes()
+
+
+@pytest.mark.parametrize("names", [[], ["char", "char"], ["unknown"]])
+def test_invalid_subset_is_rejected_before_loading(tmp_path, monkeypatch, names):
+    monkeypatch.setattr(joblib, "load", lambda stream: pytest.fail("Invalid subset reached loading"))
+    with pytest.raises(ValueError, match="candidates"):
+        ablation.run(tmp_path / "absent", tmp_path / "out.json", names=names)
+
+
+def test_subset_has_only_available_contrasts_and_preserves_warning_totals(monkeypatch):
+    from sklearn.pipeline import Pipeline
+    original = Pipeline.fit
+
+    def warn_fit(self, *args, **kwargs):
+        if "classifier" in self.named_steps:
+            warnings.warn("private-inside-fit", ConvergenceWarning)
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Pipeline, "fit", warn_fit)
+    report = ablation.compare_ablation(rows(), ["graphics", "hardware"],
+                                      names=["majority", "char", "word_char"])
+    assert report["planned_fits"] == 15 and report["full_ablation"] is False
+    assert report["evaluated_candidates"] == ["majority", "char", "word_char"]
+    assert len(report["contrasts"]) == 1
+    assert report["contrasts"][0]["reference"] == "char"
+    assert report["warning_counts"] == {"ConvergenceWarning": 10}
+    assert report["unattributed_warning_counts"] == {}
+    assert report["status"] == "complete_with_warnings"
+    for candidate in report["candidates"][1:]:
+        assert all(row["classifier_n_iter"] and row["classifier_max_iter"] == 5000 for row in candidate["folds"])
+    assert "private-inside-fit" not in json.dumps(report)

@@ -140,7 +140,8 @@ def search_train(train, labels, plan, progress=None):
     complete = all(trial["status"] == "complete" for result in results for trial in result["trials"])
     warnings_present = any(result["warning_counts"] for result in results)
     report = {key: value for key, value in baseline.items() if key not in {
-        "candidates", "best_candidate_by_cv", "protocol", "selection_metric"}}
+        "candidates", "best_candidate_by_cv", "protocol", "selection_metric",
+        "diagnostics_version", "diagnostics_limitations", "warning_counts", "status"}}
     report.update(protocol="Bounded GridSearchCV on five common train folds only; refit=False; no validation/test access",
         selection_metric="mean_train_cv_macro_f1", status="partial_or_failed" if not complete else
         "complete_with_warnings" if warnings_present else "complete",
