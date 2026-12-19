@@ -69,3 +69,11 @@ before describing the entire comparison as convergence-checked. No serving model
 was replaced, no reserved validation/test data was evaluated, and no new training
 hyperparameters were selected. Native CPU/elapsed measurements are one local run,
 not HTTP capacity or controlled performance benchmarks.
+
+
+## Follow-up: individual statistics branches
+
+The [December 19 replay](statistics-diagnostics.md) reproduces a ConvergenceWarning
+in char_stats on zero-based fold 1, where the solver reaches 5000 iterations.
+Word_stats is warning-free in this replay. The remaining combined/SVD variants
+are outside that follow-up; the original report is preserved.

@@ -72,7 +72,10 @@ CPU time from elapsed time. The ablation command supports explicit diagnostic
 subsets; the original full report retains its original limitations.
 The 15-fit diagnostic replay reproduced Dummy/character/union scores and confusion
 matrices with no warnings. Character SVM used 32–36 iterations and the union 36–45
-out of 5000. Other ablation variants still need attribution of the old warning.
+out of 5000. A [statistics-branch replay](docs/statistics-diagnostics.md) then
+reproduced one ConvergenceWarning in `char_stats` on fold 1 (zero-based), reaching
+5000 iterations. Its iteration budget needs a separate convergence check;
+combined/SVD variants were outside that diagnostic replay.
 
 ## Bounded parameter search
 
