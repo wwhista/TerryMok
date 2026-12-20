@@ -54,3 +54,11 @@ These are training-CV observations on historical English 20 Newsgroups, not
 independent support-ticket quality estimates or significance claims. Warning
 messages and source texts are excluded. Per-class metrics and accuracy are retained
 in the JSON. Timings are local measurements, not controlled latency benchmarks.
+
+
+## Follow-up
+
+The [iteration-budget experiment](iteration-budget.md) repeats char_stats with
+max_iter=20000. The affected fold terminates at 5496 iterations without a warning;
+all fold metrics and confusion matrices match this original report. The original
+report above is preserved.

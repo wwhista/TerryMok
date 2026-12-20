@@ -74,8 +74,9 @@ The 15-fit diagnostic replay reproduced Dummy/character/union scores and confusi
 matrices with no warnings. Character SVM used 32–36 iterations and the union 36–45
 out of 5000. A [statistics-branch replay](docs/statistics-diagnostics.md) then
 reproduced one ConvergenceWarning in `char_stats` on fold 1 (zero-based), reaching
-5000 iterations. Its iteration budget needs a separate convergence check;
-combined/SVD variants were outside that diagnostic replay.
+5000 iterations. An [explicit 20000-iteration replay](docs/iteration-budget.md)
+removed that warning: the affected fold stopped at 5496 iterations, with unchanged
+metrics and confusion matrices. Combined/SVD variants were outside these replays.
 
 ## Bounded parameter search
 

@@ -113,10 +113,15 @@ def test_cli_success_and_bad_rank_failure_preserve_private_input(tmp_path):
     failure = subprocess.run(command + ["--svd-components", "128"], capture_output=True, timeout=30)
     assert failure.returncode == 1 and not output.exists()
     assert b"private-marker" not in failure.stdout + failure.stderr
-    success = subprocess.run(command + ["--svd-components", "2"], capture_output=True, timeout=30)
+    success = subprocess.run(command + ["--svd-components", "2", "--max-iter", "37"], capture_output=True, timeout=30)
     assert success.returncode == 0, success.stderr
     assert b"Fitting candidate 9/9" in success.stderr
     assert len(json.loads(success.stdout)["mean_cv_macro_f1"]) == 9
+    report = json.loads(output.read_bytes())
+    assert report["max_iter"] == 37
+    for candidate in report["candidates"][1:]:
+        assert candidate["parameters"]["classifier__max_iter"] == 37
+        assert all(fold["classifier_max_iter"] == 37 for fold in candidate["folds"])
     assert b"private-marker" not in success.stdout + success.stderr + output.read_bytes()
 
 
@@ -149,3 +154,27 @@ def test_subset_has_only_available_contrasts_and_preserves_warning_totals(monkey
     for candidate in report["candidates"][1:]:
         assert all(row["classifier_n_iter"] and row["classifier_max_iter"] == 5000 for row in candidate["folds"])
     assert "private-inside-fit" not in json.dumps(report)
+
+
+@pytest.mark.parametrize("budget", [True, 0, -1, 1.5, 100001, "20000"])
+def test_invalid_iteration_budget_rejected_before_loading(tmp_path, monkeypatch, budget):
+    monkeypatch.setattr(joblib, "load", lambda stream: pytest.fail("Invalid budget reached loading"))
+    with pytest.raises(ValueError, match="Iteration budget"):
+        ablation.run(tmp_path / "absent", tmp_path / "out.json", max_iter=budget)
+    assert not (tmp_path / "out.json").exists()
+
+
+def test_iteration_budget_changes_only_the_solver_limit():
+    from terrymok.cv import parameter_value
+    default = ablation.ablation_candidates()
+    explicit = ablation.ablation_candidates(max_iter=5000)
+    extended = ablation.ablation_candidates(max_iter=20000)
+    for name in default:
+        before = {k: parameter_value(v) for k, v in default[name].get_params(deep=True).items()}
+        same = {k: parameter_value(v) for k, v in explicit[name].get_params(deep=True).items()}
+        after = {k: parameter_value(v) for k, v in extended[name].get_params(deep=True).items()}
+        assert before == same
+        if name != "majority":
+            assert after.pop("classifier__max_iter") == 20000
+            assert before.pop("classifier__max_iter") == 5000
+        assert before == after
