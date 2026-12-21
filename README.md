@@ -7,7 +7,7 @@ prototype for topic routing, not a deployed support-ticket product.
 **ML-focused v2 is in progress.** The active package now contains shared data/model
 code, word/character/statistical/SVD feature compositions, frozen evaluation, a
 small FastAPI service, one local demo, five-fold train CV, bounded linear search
-and a fixed feature-ablation command. EDA, CatBoost, remaining searches, OOD and
+and fixed feature-ablation/finalist-comparison commands. EDA, CatBoost, remaining searches, OOD and
 analytical SQL remain. See [refactoring status](docs/refactoring.md).
 
 ## Data and method
@@ -62,8 +62,8 @@ The subsequent [fixed feature ablation](docs/feature-ablation.md) compared nine
 variants in 45 training-fold fits. Word + character TF-IDF achieved mean macro-F1
 **0.8029**, versus **0.7886** for character-only, winning four of five paired folds.
 Statistics did not improve the union; SVD128 reduced quality and increased saved
-estimator size. One run-wide convergence warning remains unattributed, so convergence
-must be established before finalist selection. No serving replacement or independent
+estimator size. The original run-wide warning remains unattributed in that report;
+bounded diagnostic replays below investigated the relevant branches. No serving replacement or independent
 quality claim follows from these CV scores; interrupted timings are not benchmarks.
 
 [Training diagnostics](docs/training-diagnostics.md) now attribute warnings to
@@ -77,6 +77,14 @@ reproduced one ConvergenceWarning in `char_stats` on fold 1 (zero-based), reachi
 5000 iterations. An [explicit 20000-iteration replay](docs/iteration-budget.md)
 removed that warning: the affected fold stopped at 5496 iterations, with unchanged
 metrics and confusion matrices. Combined/SVD variants were outside these replays.
+
+The [fixed finalist comparison](docs/finalist-validation.md) then fitted Dummy,
+character and union models on train and evaluated the existing development
+validation: macro-F1 **0.1019 / 0.8048 / 0.8187**, respectively. Union produced
+six more correct predictions out of 453 than character-only, with about 28.3%
+more serialized storage. Graphics F1 decreased slightly. Both SVM fits were
+warning-free. This reused validation is not independent evaluation; no test
+scoring, model export or serving-policy replacement occurred.
 
 ## Bounded parameter search
 
@@ -92,7 +100,8 @@ selection scores nor their fold std establish independent quality/significance.
 ```
 
 The report path must be new. No model is refitted/promoted, and validation/test
-remain separate. Full numeric/SVD/union ablations and finalist checks are pending.
+remain separate in this search. The subsequent feature ablation and fixed
+development-validation finalist comparison are documented above.
 
 ## Historical results
 

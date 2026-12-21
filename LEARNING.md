@@ -61,8 +61,17 @@ when adding differently scaled features. A compact SVD output also does not
 guarantee a smaller saved model: the fitted projection matrix must be stored.
 The measured SVD128 union is about 940 MiB versus 47.7 MiB for the full sparse
 union, while its macro-F1 falls from 0.8029 to 0.7506. Keep this negative result.
-One unattributed convergence warning prevents treating the comparison as fully
-convergence-verified; diagnose it before selecting a finalist.
+The original ablation's unattributed warning remains part of its evidence.
+Subsequent bounded replays checked the finalist branches without warnings and
+localized a warning in the character-statistics branch. Increasing its iteration
+budget removed that warning without improving the measured scores.
+
+The fixed development-validation comparison also favors the word + character
+union: macro-F1 0.8187 vs 0.8048, six more correct predictions out of 453, and
+about 28.3% more serialized storage. Graphics F1 falls slightly, so the average
+gain does not imply every class improves. Validation was already used in earlier
+selection; repeating it does not create independent evidence. These results do
+not automatically approve a new serving model or transfer an old refusal policy.
 New [diagnostic replays](docs/training-diagnostics.md) keep warning counts per
 candidate/fold and phase, classifier iteration counts, and process CPU timings.
 Missing iteration metadata stays null. No warning alone is not a proof of
