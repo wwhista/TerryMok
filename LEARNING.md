@@ -72,6 +72,15 @@ about 28.3% more serialized storage. Graphics F1 falls slightly, so the average
 gain does not imply every class improves. Validation was already used in earlier
 selection; repeating it does not create independent evidence. These results do
 not automatically approve a new serving model or transfer an old refusal policy.
+
+The [paired error report](docs/development-errors.md) makes that net gain concrete:
+14 earlier mistakes are corrected and 8 new errors appear. The largest length
+slice (21–100 words, 262 messages) loses one correct answer despite the overall
+gain. A model can also improve class F1 without more correct answers for that
+true class: Windows keeps 95 true positives but reduces false positives from
+24 to 22. Inspect both denominators and slice support before explaining a score.
+These are descriptive development findings, not feature attribution or causality.
+
 New [diagnostic replays](docs/training-diagnostics.md) keep warning counts per
 candidate/fold and phase, classifier iteration counts, and process CPU timings.
 Missing iteration metadata stays null. No warning alone is not a proof of

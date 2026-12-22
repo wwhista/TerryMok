@@ -23,6 +23,7 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 from terrymok.ablation import selected_candidates
 from terrymok.cv import iteration_diagnostics, parameter_value
 from terrymok.data import RANDOM_STATE, fingerprint
+from terrymok.error_slices import compare_errors
 
 FINALISTS = ("majority", "char", "word_char")
 
@@ -51,12 +52,15 @@ def validated_splits(train, validation, labels):
     return splits
 
 
-def compare_finalists(train, validation, labels, progress=None):
+def compare_finalists(train, validation, labels, progress=None, *, error_slices=False):
     """Exactly three fits, fixed order/settings, no validation refit or artifact export."""
+    if type(error_slices) is not bool:
+        raise ValueError("Error slices must be enabled with a boolean")
     (texts, targets), (queries, truth) = validated_splits(train, validation, labels)
     models = selected_candidates(128, RANDOM_STATE, FINALISTS)
     class_ids = list(range(len(labels)))
     results, counts = [], Counter()
+    paired_predictions = {}
     with threadpoolctl.threadpool_limits(limits=1):
         for index, (name, prototype) in enumerate(models.items(), 1):
             if progress is not None:
@@ -75,6 +79,8 @@ def compare_finalists(train, validation, labels, progress=None):
             if (predictions.shape != truth.shape or predictions.dtype.kind not in "iu"
                     or not np.isin(predictions, class_ids).all()):
                 raise ValueError("Invalid prediction count or class IDs")
+            if error_slices and name in ("char", "word_char"):
+                paired_predictions[name] = predictions.copy()
             fit_counts = Counter(item.category.__name__ for item in fit_warnings)
             predict_counts = Counter(item.category.__name__ for item in predict_warnings)
             counts.update(fit_counts)
@@ -96,7 +102,7 @@ def compare_finalists(train, validation, labels, progress=None):
                 **iteration_diagnostics(fitted)})
             del fitted
     best = max(results, key=lambda row: row["macro_f1"])
-    return {"protocol_version": 1,
+    report = {"protocol_version": 1,
         "protocol": "Three fixed train-CV finalists fitted on train only; reused development validation comparison",
         "selection_metric": "validation_macro_f1", "tie_break_order": list(FINALISTS),
         "best_candidate_by_validation": best["name"],
@@ -120,18 +126,24 @@ def compare_finalists(train, validation, labels, progress=None):
             "Timings are one local in-process fit/batch, not HTTP latency; CPU excludes waiting. "
             "Serialized estimator bytes are uncompressed and are not RAM usage. "
             "20 Newsgroups contains historical English posts, not support tickets."}
+    if error_slices:
+        report["error_analysis"] = compare_errors(queries, truth, paired_predictions["char"],
+                                                  paired_predictions["word_char"], labels)
+    return report
 
 
-def run(input_path, output_path, progress=None):
+def run(input_path, output_path, progress=None, *, error_slices=False):
     source, destination = Path(input_path), Path(output_path)
     if (destination.exists() or source.resolve() == destination.resolve()
             or not destination.parent.is_dir()):
         raise ValueError("Output must be new, separate from input and in an existing directory")
+    if type(error_slices) is not bool:
+        raise ValueError("Error slices must be enabled with a boolean")
     raw = source.read_bytes()
     # Only the owner's locally generated trusted preparation output, never third-party joblib.
     prepared = joblib.load(io.BytesIO(raw))
     report = compare_finalists(prepared["splits"]["train"], prepared["splits"]["validation"],
-                               prepared["labels"], progress)
+                               prepared["labels"], progress, error_slices=error_slices)
     report["prepared_data_sha256"] = hashlib.sha256(raw).hexdigest()
     with destination.open("x", encoding="utf-8") as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
@@ -143,9 +155,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=Path("data/prepared.joblib"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--error-slices", action="store_true",
+                        help="Add aggregate paired errors by fixed message length and true class")
     args = parser.parse_args()
     try:
-        report = run(args.input, args.output, lambda message: print(message, file=sys.stderr, flush=True))
+        report = run(args.input, args.output, lambda message: print(message, file=sys.stderr, flush=True),
+                     error_slices=args.error_slices)
     except (OSError, ValueError, TypeError, KeyError, EOFError) as error:
         parser.exit(1, f"Finalist comparison failed ({type(error).__name__}); no successful report produced.\n")
     print(json.dumps({"status": report["status"],

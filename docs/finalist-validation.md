@@ -80,6 +80,7 @@ match the original train-CV ablation. All 19 pre-existing input/artifact/public
 JSON hashes stayed unchanged. Test was not evaluated and no fitted model or
 policy was saved. The published report is a byte-for-byte copy of the local run.
 
-Next, inspect development error slices and feature contributions to understand
-where the union helps or fails. Keep those analyses explicitly developmental;
-deployment would additionally require a separately defined model/policy protocol.
+The subsequent [paired development error analysis](development-errors.md) reproduced
+these metrics and found 14 corrected errors and 8 new errors. Fixed length/class
+slices describe where the changes occur; feature contributions remain the next
+step. Deployment additionally requires a separately defined model/policy protocol.

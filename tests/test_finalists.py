@@ -23,7 +23,8 @@ def splits():
     return train, validation, ["graphics", "hardware"]
 
 
-def test_real_finalists_fit_features_only_on_train(monkeypatch):
+@pytest.mark.parametrize("error_slices", [False, True])
+def test_real_finalists_fit_features_only_on_train(monkeypatch, error_slices):
     train, validation, labels = splits()
     fitted_batches, fitted_features = [], []
     original = TfidfVectorizer.fit_transform
@@ -36,7 +37,7 @@ def test_real_finalists_fit_features_only_on_train(monkeypatch):
 
     monkeypatch.setattr(TfidfVectorizer, "fit_transform", record)
     messages = []
-    report = finalists.compare_finalists(train, validation, labels, messages.append)
+    report = finalists.compare_finalists(train, validation, labels, messages.append, error_slices=error_slices)
     assert len(fitted_batches) == 3  # One char reference, two union branches; no refit.
     assert all(batch == [text for text, _ in train] for batch in fitted_batches)
     assert all("sentinel" not in feature.vocabulary_ for feature in fitted_features)
@@ -59,6 +60,12 @@ def test_real_finalists_fit_features_only_on_train(monkeypatch):
     serialized = json.dumps(report, allow_nan=False)
     assert all(text not in serialized for text, _ in train + validation)
     assert "vocabulary_" not in serialized
+    assert ("error_analysis" in report) is error_slices
+    if error_slices:
+        analysis = report["error_analysis"]
+        assert analysis["overall"]["paired_outcomes"]["both_correct"] == 2
+        assert analysis["overall"]["paired_outcomes"]["net_correct_gain"] == 0
+        assert analysis["by_length"][1]["reference"]["accuracy"] is None
 
 
 @pytest.mark.parametrize("bad", ["blank", "overlap", "duplicate", "float", "bool", "range", "class", "labels"])
@@ -81,7 +88,8 @@ def test_invalid_splits_fail_before_fit(monkeypatch, bad):
         finalists.compare_finalists(train, validation, labels)
 
 
-def test_reserved_test_not_accessed_and_outputs_not_overwritten(tmp_path, monkeypatch):
+@pytest.mark.parametrize("error_slices", [False, True])
+def test_reserved_test_not_accessed_and_outputs_not_overwritten(tmp_path, monkeypatch, error_slices):
     train, validation, labels = splits()
 
     class DevelopmentOnly(dict):
@@ -93,14 +101,23 @@ def test_reserved_test_not_accessed_and_outputs_not_overwritten(tmp_path, monkey
     source.write_bytes(b"trusted-fixture")
     monkeypatch.setattr(joblib, "load", lambda stream: {
         "labels": labels, "splits": DevelopmentOnly(train=train, validation=validation)})
-    report = finalists.run(source, output)
+    report = finalists.run(source, output, error_slices=error_slices)
     assert json.loads(output.read_text()) == report
     saved = output.read_bytes()
     monkeypatch.setattr(joblib, "load", lambda *a: pytest.fail("Preflight reached deserialization"))
     for destination in (source, output, tmp_path / "absent" / "new.json"):
         with pytest.raises(ValueError):
-            finalists.run(source, destination)
+            finalists.run(source, destination, error_slices=error_slices)
     assert output.read_bytes() == saved and source.read_bytes() == b"trusted-fixture"
+
+
+def test_invalid_slice_option_fails_before_load_or_fit(tmp_path, monkeypatch):
+    monkeypatch.setattr(joblib, "load", lambda *a: pytest.fail("Bad option reached load"))
+    monkeypatch.setattr(DummyClassifier, "fit", lambda *a: pytest.fail("Bad option reached fit"))
+    with pytest.raises(ValueError, match="boolean"):
+        finalists.run(tmp_path / "absent.joblib", tmp_path / "out.json", error_slices="yes")
+    with pytest.raises(ValueError, match="boolean"):
+        finalists.compare_finalists(*splits(), error_slices=1)
 
 
 def test_warnings_attributed_and_messages_private(monkeypatch):
@@ -135,11 +152,13 @@ def test_cli_round_trip_and_private_failure(tmp_path):
     train, validation, labels = splits()
     source, output = tmp_path / "prepared.joblib", tmp_path / "report.json"
     joblib.dump({"labels": labels, "splits": {"train": train, "validation": validation}}, source)
-    command = [sys.executable, "-m", "terrymok.finalists", "--input", str(source), "--output", str(output)]
+    command = [sys.executable, "-m", "terrymok.finalists", "--input", str(source), "--output", str(output),
+               "--error-slices"]
     result = subprocess.run(command, capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["status"] == "complete"
     assert json.loads(output.read_text())["validation_size"] == 2
+    assert json.loads(output.read_text())["error_analysis"]["overall"]["support"] == 2
     previous = output.read_bytes()
     repeated = subprocess.run(command, capture_output=True, text=True, timeout=60)
     assert repeated.returncode == 1 and output.read_bytes() == previous
