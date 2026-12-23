@@ -1,0 +1,377 @@
+{
+  "python": "3.12.0",
+  "sklearn": "1.9.1",
+  "platform": "Windows",
+  "passages": 103,
+  "setup_ms": {
+    "literal": 7.5518,
+    "terrymok": 116.8964
+  },
+  "median_query_ms": {
+    "phrase": 0.0193,
+    "all_words": 0.155,
+    "terrymok": 4.4143
+  },
+  "queries": [
+    {
+      "kind": "exact",
+      "query": "Running artifact",
+      "target": "demo",
+      "line": 19,
+      "phrase": {
+        "rank": 1,
+        "shown": 1
+      },
+      "all_words": {
+        "rank": 1,
+        "shown": 1
+      },
+      "terrymok": {
+        "rank": 1,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "exact",
+      "query": "2 MB",
+      "target": "note-search",
+      "line": 17,
+      "phrase": {
+        "rank": 1,
+        "shown": 1
+      },
+      "all_words": {
+        "rank": null,
+        "shown": 5
+      },
+      "terrymok": {
+        "rank": 1,
+        "shown": 3
+      }
+    },
+    {
+      "kind": "exact",
+      "query": "NaN/Infinity",
+      "target": "holdout",
+      "line": 44,
+      "phrase": {
+        "rank": 1,
+        "shown": 1
+      },
+      "all_words": {
+        "rank": 1,
+        "shown": 1
+      },
+      "terrymok": {
+        "rank": 1,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "exact",
+      "query": "5496",
+      "target": "iteration-budget",
+      "line": 33,
+      "phrase": {
+        "rank": 1,
+        "shown": 1
+      },
+      "all_words": {
+        "rank": 1,
+        "shown": 1
+      },
+      "terrymok": {
+        "rank": 1,
+        "shown": 3
+      }
+    },
+    {
+      "kind": "keywords",
+      "query": "UTF-8 Markdown",
+      "target": "note-search",
+      "line": 3,
+      "phrase": {
+        "rank": 1,
+        "shown": 1
+      },
+      "all_words": {
+        "rank": 1,
+        "shown": 1
+      },
+      "terrymok": {
+        "rank": 1,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "keywords",
+      "query": "SVD scaling vocabulary",
+      "target": "features",
+      "line": 29,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": 1,
+        "shown": 1
+      },
+      "terrymok": {
+        "rank": 1,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "keywords",
+      "query": "duplicate labels JSON",
+      "target": "holdout",
+      "line": 44,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": 1,
+        "shown": 1
+      },
+      "terrymok": {
+        "rank": 1,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "keywords",
+      "query": "policy identity inspect",
+      "target": "demo",
+      "line": 19,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": 1,
+        "shown": 1
+      },
+      "terrymok": {
+        "rank": 1,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "typo",
+      "query": "lineear serch n-gram",
+      "target": "features",
+      "line": 29,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": null,
+        "shown": 0
+      },
+      "terrymok": {
+        "rank": 1,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "typo",
+      "query": "cosnie similarty",
+      "target": "note-search",
+      "line": 17,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": null,
+        "shown": 0
+      },
+      "terrymok": {
+        "rank": 1,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "typo",
+      "query": "annotate ambigous lables",
+      "target": "holdout",
+      "line": 9,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": null,
+        "shown": 0
+      },
+      "terrymok": {
+        "rank": 1,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "typo",
+      "query": "iterration limt",
+      "target": "iteration-budget",
+      "line": 16,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": null,
+        "shown": 0
+      },
+      "terrymok": {
+        "rank": null,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "symptom",
+      "query": "where did my search index go after closing the app",
+      "target": "note-search",
+      "line": 3,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": null,
+        "shown": 0
+      },
+      "terrymok": {
+        "rank": 1,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "symptom",
+      "query": "previous answer after editing the question",
+      "target": "demo",
+      "line": 19,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": null,
+        "shown": 0
+      },
+      "terrymok": {
+        "rank": 2,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "symptom",
+      "query": "what happens when no examples are accepted",
+      "target": "holdout",
+      "line": 52,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": null,
+        "shown": 0
+      },
+      "terrymok": {
+        "rank": 1,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "symptom",
+      "query": "why do exclamation marks increase word count",
+      "target": "features",
+      "line": 23,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": null,
+        "shown": 0
+      },
+      "terrymok": {
+        "rank": null,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "absent",
+      "query": "restore deleted bluetooth pairing",
+      "target": null,
+      "line": null,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": null,
+        "shown": 0
+      },
+      "terrymok": {
+        "rank": null,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "absent",
+      "query": "reset printer ink counter",
+      "target": null,
+      "line": null,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": null,
+        "shown": 0
+      },
+      "terrymok": {
+        "rank": null,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "absent",
+      "query": "coffee grinder burr alignment",
+      "target": null,
+      "line": null,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": null,
+        "shown": 0
+      },
+      "terrymok": {
+        "rank": null,
+        "shown": 5
+      }
+    },
+    {
+      "kind": "absent",
+      "query": "щётка стеклоочистителя",
+      "target": null,
+      "line": null,
+      "phrase": {
+        "rank": null,
+        "shown": 0
+      },
+      "all_words": {
+        "rank": null,
+        "shown": 0
+      },
+      "terrymok": {
+        "rank": null,
+        "shown": 0
+      }
+    }
+  ]
+}
