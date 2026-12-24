@@ -49,20 +49,29 @@ class NoteSearch:
             self.passages.extend(passages(path, content))
         if not self.passages:
             raise ValueError("В выбранных файлах нет текста.")
+        self.features = None
+
+    def _build_index(self):
         documents = [p.text for p in self.passages]
         has_words = any(re.search(r"\b\w\w+\b", doc) for doc in documents)
-        self.features = build_features("word_char" if has_words else "char")
-        self.matrix = self.features.fit_transform(documents)
+        features = build_features("word_char" if has_words else "char")
+        self.matrix = features.fit_transform(documents)
+        self.features = features
 
-    def search(self, query, limit=5):
+    def search(self, query, limit=5, *, exact=False):
         if not query.strip():
             raise ValueError("Введите описание проблемы.")
+        if exact:
+            needle = query.casefold()
+            return [part for part in self.passages if needle in part.text.casefold()][:limit]
+        if self.features is None:
+            self._build_index()
         scores = cosine_similarity(self.features.transform([query]), self.matrix)[0]
         ranked = scores.argsort(kind="stable")[::-1]
         return [self.passages[i] for i in ranked if scores[i] > 0][:limit]
 
 
-def window():
+def window(*, exact=False):
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
     from tkinter.scrolledtext import ScrolledText
@@ -74,6 +83,7 @@ def window():
     panel.pack(fill="both", expand=True)
     index = None
     status = tk.StringVar(value="Выберите технические заметки в формате TXT или Markdown.")
+    exact_mode = tk.BooleanVar(value=exact)
 
     def choose():
         nonlocal index
@@ -100,7 +110,7 @@ def window():
             if index is None:
                 return
         try:
-            hits = index.search(entry.get())
+            hits = index.search(entry.get(), exact=exact_mode.get())
         except ValueError as error:
             show(str(error))
             return
@@ -112,6 +122,8 @@ def window():
     entry = ttk.Entry(panel)
     entry.pack(fill="x")
     entry.bind("<Return>", find)
+    ttk.Checkbutton(panel, text="Точная фраза", variable=exact_mode,
+                    command=lambda: find() if index and entry.get().strip() else show("")).pack(anchor="w")
     ttk.Button(panel, text="Найти запись", command=find).pack(anchor="w", pady=8)
     output = ScrolledText(panel, wrap="word", state="disabled")
     output.pack(fill="both", expand=True)
@@ -125,15 +137,16 @@ def format_hits(hits):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--query", help="Search files from the command line")
+    parser.add_argument("--exact", action="store_true", help="Find a literal phrase, ignoring case")
     parser.add_argument("files", nargs="*", type=Path)
     args = parser.parse_args()
     if args.query is None and not args.files:
-        window()
+        window(exact=args.exact)
         return
     if args.query is None or not args.files:
         parser.error("Pass --query and at least one note file, or launch without arguments.")
     try:
-        print(format_hits(NoteSearch(args.files).search(args.query)))
+        print(format_hits(NoteSearch(args.files).search(args.query, exact=args.exact)))
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
 

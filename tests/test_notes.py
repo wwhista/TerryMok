@@ -30,3 +30,23 @@ def test_invalid_encoding_and_empty_file(tmp_path):
     note.write_text("  \n")
     with pytest.raises(ValueError, match="нет текста"):
         NoteSearch([note])
+
+def test_exact_mode_matches_literal_punctuation_in_source_order(tmp_path, monkeypatch):
+    from terrymok import notes
+
+    note = tmp_path / "log.md"
+    note.write_text("Error E.42\n\nError EX42\n\nAgain e.42", encoding="utf-8")
+    monkeypatch.setattr(notes, "build_features", lambda *args: pytest.fail("Built fuzzy index"))
+    index = NoteSearch([note])
+    assert [p.line for p in index.search("e.42", exact=True)] == [1, 5]
+    assert [p.line for p in index.search("e.42", limit=1, exact=True)] == [1]
+    assert index.search("E.43", exact=True) == []
+
+
+def test_switch_search_modes_on_same_files(tmp_path):
+    note = tmp_path / "audio.txt"
+    note.write_text("Bluetooth headset crackles.", encoding="utf-8")
+    index = NoteSearch([note])
+    for _ in range(2):
+        assert index.search("bluetooh hedset", exact=True) == []
+        assert index.search("bluetooh hedset")[0].path == note

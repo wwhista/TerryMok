@@ -56,6 +56,7 @@ def main():
         path.read_bytes()
     literal, literal_ms = measured(baseline_index, paths)
     model, model_ms = measured(NoteSearch, paths)
+    _, first_query_ms = measured(model.search, CASES[0][1])
     assert [p for p, _ in literal] == model.passages
     def phrase(query):
         needle = query.casefold()
@@ -85,6 +86,7 @@ def main():
     print(json.dumps({"python": platform.python_version(), "sklearn": sklearn.__version__,
                       "platform": platform.system(), "passages": len(literal),
                       "setup_ms": {"literal": literal_ms, "terrymok": model_ms},
+                      "first_similarity_query_including_index_ms": first_query_ms,
                       "median_query_ms": {k: median(v) for k, v in times.items()},
                       "queries": rows}, indent=2, ensure_ascii=True))
 
