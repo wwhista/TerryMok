@@ -7,3 +7,5 @@ If you remember a device code or a phrase from a note, select **Точная ф�
 ```
 
 Clear the checkbox to look for related wording or a misspelling in the same files. The first similarity query builds the TF-IDF index, and later queries reuse it. [Opening your notes](note-search.md)
+
+To compare time to a verified answer in TerryMok and your usual notes app, try the [four-task local trial](note-search-trial.md).
