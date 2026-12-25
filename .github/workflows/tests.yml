@@ -30,8 +30,8 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
           python -m pip install --no-deps -e ".[dev,api]"
           python -m pip check
-      - name: Run offline tests
-        run: python -m pytest -q
+      - name: Run offline tests with a virtual display
+        run: xvfb-run -a python -m pytest -q
 
   container:
     runs-on: ubuntu-latest

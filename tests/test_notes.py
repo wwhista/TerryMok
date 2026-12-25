@@ -123,3 +123,60 @@ def test_cli_open_missing_result_exits_before_launching_viewer(tmp_path, monkeyp
         notes.main()
     assert exc.value.code == 1
     assert "Нет результата с номером 2" in capsys.readouterr().err
+
+
+def test_refresh_selected_notes_repeats_query_and_recovers_after_failure(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from tkinter import filedialog, messagebox, ttk
+    from terrymok.notes import window
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as error:
+        pytest.skip(f"Tk desktop unavailable: {error}")
+    root.withdraw()
+    note = tmp_path / "repairs.txt"
+    other = tmp_path / "extra.md"
+    note.write_text("Old cable USB")
+    other.write_text("")
+    choices = iter([(note, other)])
+    errors = []
+    monkeypatch.setattr(tk, "Tk", lambda: root)
+    monkeypatch.setattr(filedialog, "askopenfilenames", lambda **kwargs: next(choices))
+    monkeypatch.setattr(messagebox, "showerror", lambda title, message, **kwargs: errors.append(message))
+
+    def widgets(parent):
+        for child in parent.winfo_children():
+            yield child
+            yield from widgets(child)
+
+    def check():
+        controls = list(widgets(root))
+        buttons = {w.cget("text"): w for w in controls if isinstance(w, ttk.Button)}
+        entry = next(w for w in controls if isinstance(w, ttk.Entry))
+        output = next(w for w in controls if isinstance(w, tk.Text))
+        refresh = buttons["Обновить заметки"]
+        assert refresh.instate(["disabled"])
+        buttons["Выбрать файлы"].invoke()
+        entry.insert(0, "usb")
+        buttons["Найти запись"].invoke()
+        assert "Old cable USB" in output.get("1.0", "end")
+        note.write_text("Retired cable")
+        other.unlink()
+        refresh.invoke()
+        assert errors and "Old cable USB" in output.get("1.0", "end")
+        buttons["Найти запись"].invoke()
+        assert "Old cable USB" in output.get("1.0", "end")
+        other.write_text("No match here\n\nReplacement USB")
+        refresh.invoke()
+        result = output.get("1.0", "end")
+        assert "Replacement USB" in result and "Old cable" not in result
+        assert "No match here" not in result and entry.get() == "usb"
+        assert any(w.cget("text") == "Открыть на строке 3" for w in widgets(output)
+                   if isinstance(w, ttk.Button))
+
+    monkeypatch.setattr(root, "mainloop", check)
+    try:
+        window(exact=True)
+    finally:
+        root.destroy()

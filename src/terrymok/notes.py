@@ -52,7 +52,7 @@ def source_view(hit, offset):
         matches = [i for i, line in enumerate(lines)
                    if line == expected[0] and lines[i:i + len(expected)] == expected]
         if len(matches) != 1:
-            raise ValueError("Заметка изменилась. Выберите файл заново и повторите поиск.")
+            raise ValueError("Заметка изменилась. Обновите заметки и повторите поиск.")
         start = matches[0]
     return "\n".join(lines), start + offset + 1
 
@@ -90,7 +90,8 @@ class NoteSearch:
     def __init__(self, paths):
         self.passages = []
         total = 0
-        for path in dict.fromkeys(Path(path).resolve() for path in paths):
+        self.paths = tuple(dict.fromkeys(Path(path).resolve() for path in paths))
+        for path in self.paths:
             if path.suffix.lower() not in {".md", ".txt"}:
                 raise ValueError(f"Выберите файл .md или .txt: {path.name}")
             # Bound memory before reading or constructing character n-grams.
@@ -143,18 +144,27 @@ def window(*, exact=False, all_words=False):
     status = tk.StringVar(value="Выберите технические заметки в формате TXT или Markdown.")
     mode = tk.StringVar(value="exact" if exact else "all_words" if all_words else "similar")
 
-    def choose():
+    def load(files, *, refresh=False):
         nonlocal index
+        try:
+            index = NoteSearch(files)
+        except (OSError, ValueError) as error:
+            if refresh:
+                status.set("Не удалось обновить заметки. Поиск использует прежние версии файлов.")
+            messagebox.showerror("Не удалось открыть заметки", str(error), parent=root)
+            return
+        refresh_button.state(["!disabled"])
+        status.set(f"Файлов: {len(index.paths)}. Фрагментов для поиска: {len(index.passages)}.")
+        if refresh and entry.get().strip():
+            find()
+        else:
+            show("")
+        entry.focus_set()
+
+    def choose():
         files = filedialog.askopenfilenames(filetypes=[("Заметки", "*.txt *.md")])
         if files:
-            try:
-                index = NoteSearch(files)
-            except (OSError, ValueError) as error:
-                messagebox.showerror("Не удалось открыть заметки", str(error))
-                return
-            show("")
-            status.set(f"Файлов: {len(files)}. Фрагментов для поиска: {len(index.passages)}.")
-            entry.focus_set()
+            load(files)
 
     buttons = []
 
@@ -197,7 +207,12 @@ def window(*, exact=False, all_words=False):
             return
         show("" if hits else "Совпадений нет.", hits)
 
-    ttk.Button(panel, text="Выбрать файлы", command=choose).pack(anchor="w")
+    file_actions = ttk.Frame(panel)
+    file_actions.pack(anchor="w")
+    ttk.Button(file_actions, text="Выбрать файлы", command=choose).pack(side="left")
+    refresh_button = ttk.Button(file_actions, text="Обновить заметки", state="disabled",
+                                command=lambda: load(index.paths, refresh=True))
+    refresh_button.pack(side="left", padx=6)
     ttk.Label(panel, textvariable=status).pack(anchor="w", pady=6)
     ttk.Label(panel, text="Какую проблему вы решали?").pack(anchor="w")
     entry = ttk.Entry(panel)

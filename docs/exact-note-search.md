@@ -16,6 +16,6 @@ To compare time to a verified answer in TerryMok and your usual notes app, try t
 
 Each desktop result has an **Открыть на строке** button. It opens the complete note in a read-only window and highlights the line. Exact search jumps to the first occurrence of the phrase. All-words search jumps to the first line containing any requested term in the matching passage. Similarity search highlights the start of the ranked passage. Press Escape to return to the results.
 
-The viewer reads the current file. If the passage moved, TerryMok looks for its text at a unique new location. If it changed or the new location is ambiguous, reload the notes and run the search again.
+The viewer reads the current file. If the passage moved, TerryMok looks for its text at a unique new location. When the passage itself changes or its new location is ambiguous, click **Обновить заметки** in the search window. This rereads all selected files and repeats your current query in the same mode. If any file cannot be loaded, the status tells you the search still uses the previous versions. You can restore the file and retry or choose a different set of notes.
 
 From the command line, add `--open-result 2` to a search command to open the second result in the same viewer. This requires a graphical desktop with Tk.
