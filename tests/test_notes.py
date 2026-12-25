@@ -50,3 +50,30 @@ def test_switch_search_modes_on_same_files(tmp_path):
     for _ in range(2):
         assert index.search("bluetooh hedset", exact=True) == []
         assert index.search("bluetooh hedset")[0].path == note
+
+
+def test_all_words_requires_every_literal_term_in_one_passage(tmp_path):
+    note = tmp_path / "repairs.txt"
+    note.write_text("E.42\n\nUSB\n\nUSB-C\nОшибка E.42\n\nE-42 USB\n\ne.42 via usb",
+                    encoding="utf-8")
+    index = NoteSearch([note])
+    query = "  .42\tUsB "
+    assert [p.line for p in index.search(query, all_words=True)] == [5, 10]
+    assert [p.line for p in index.search(query, limit=1, all_words=True)] == [5]
+    assert index.search("E.43 USB", all_words=True) == []
+    assert index.features is None
+
+
+def test_cli_accepts_all_words_and_rejects_mixed_modes(tmp_path, monkeypatch, capsys):
+    from terrymok import notes
+
+    note = tmp_path / "work.md"
+    note.write_text("Module unplugged from USB.", encoding="utf-8")
+    args = ["notes", "--query", "USB module", "--all-words", str(note)]
+    monkeypatch.setattr("sys.argv", args)
+    notes.main()
+    assert "Module unplugged from USB." in capsys.readouterr().out
+    monkeypatch.setattr("sys.argv", args + ["--exact"])
+    with pytest.raises(SystemExit) as exc:
+        notes.main()
+    assert exc.value.code == 2

@@ -58,12 +58,20 @@ class NoteSearch:
         self.matrix = features.fit_transform(documents)
         self.features = features
 
-    def search(self, query, limit=5, *, exact=False):
+    def search(self, query, limit=5, *, exact=False, all_words=False):
         if not query.strip():
             raise ValueError("Введите описание проблемы.")
-        if exact:
-            needle = query.casefold()
-            return [part for part in self.passages if needle in part.text.casefold()][:limit]
+        if exact and all_words:
+            raise ValueError("Выберите один режим поиска.")
+        if exact or all_words:
+            folded = query.casefold()
+            terms = folded.split() if all_words else [folded]
+            hits = []
+            for part in self.passages:
+                text = part.text.casefold()
+                if all(term in text for term in terms):
+                    hits.append(part)
+            return hits[:limit]
         if self.features is None:
             self._build_index()
         scores = cosine_similarity(self.features.transform([query]), self.matrix)[0]
@@ -71,7 +79,7 @@ class NoteSearch:
         return [self.passages[i] for i in ranked if scores[i] > 0][:limit]
 
 
-def window(*, exact=False):
+def window(*, exact=False, all_words=False):
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
     from tkinter.scrolledtext import ScrolledText
@@ -83,7 +91,7 @@ def window(*, exact=False):
     panel.pack(fill="both", expand=True)
     index = None
     status = tk.StringVar(value="Выберите технические заметки в формате TXT или Markdown.")
-    exact_mode = tk.BooleanVar(value=exact)
+    mode = tk.StringVar(value="exact" if exact else "all_words" if all_words else "similar")
 
     def choose():
         nonlocal index
@@ -110,7 +118,8 @@ def window(*, exact=False):
             if index is None:
                 return
         try:
-            hits = index.search(entry.get(), exact=exact_mode.get())
+            hits = index.search(entry.get(), exact=mode.get() == "exact",
+                                all_words=mode.get() == "all_words")
         except ValueError as error:
             show(str(error))
             return
@@ -122,8 +131,12 @@ def window(*, exact=False):
     entry = ttk.Entry(panel)
     entry.pack(fill="x")
     entry.bind("<Return>", find)
-    ttk.Checkbutton(panel, text="Точная фраза", variable=exact_mode,
-                    command=lambda: find() if index and entry.get().strip() else show("")).pack(anchor="w")
+    modes = ttk.Frame(panel)
+    modes.pack(anchor="w")
+    for value, label in (("similar", "По описанию"), ("exact", "Точная фраза"),
+                         ("all_words", "Все слова")):
+        ttk.Radiobutton(modes, text=label, variable=mode, value=value,
+                        command=lambda: find() if index and entry.get().strip() else show("")).pack(side="left")
     ttk.Button(panel, text="Найти запись", command=find).pack(anchor="w", pady=8)
     output = ScrolledText(panel, wrap="word", state="disabled")
     output.pack(fill="both", expand=True)
@@ -137,16 +150,19 @@ def format_hits(hits):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--query", help="Search files from the command line")
-    parser.add_argument("--exact", action="store_true", help="Find a literal phrase, ignoring case")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--exact", action="store_true", help="Find a literal phrase, ignoring case")
+    modes.add_argument("--all-words", action="store_true", help="Find every query term in any order")
     parser.add_argument("files", nargs="*", type=Path)
     args = parser.parse_args()
     if args.query is None and not args.files:
-        window(exact=args.exact)
+        window(exact=args.exact, all_words=args.all_words)
         return
     if args.query is None or not args.files:
         parser.error("Pass --query and at least one note file, or launch without arguments.")
     try:
-        print(format_hits(NoteSearch(args.files).search(args.query, exact=args.exact)))
+        hits = NoteSearch(args.files).search(args.query, exact=args.exact, all_words=args.all_words)
+        print(format_hits(hits))
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
 

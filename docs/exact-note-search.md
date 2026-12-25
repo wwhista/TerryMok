@@ -6,6 +6,8 @@ If you remember a device code or a phrase from a note, select **Точная ф�
 .venv\Scripts\python -m terrymok.notes --exact --query "E.42" .\repairs.md
 ```
 
-Clear the checkbox to look for related wording or a misspelling in the same files. The first similarity query builds the TF-IDF index, and later queries reuse it. [Opening your notes](note-search.md)
+Select **Все слова** when you remember several terms in a different order. For example, `USB E.42` finds a passage containing “E.42 after reconnecting the USB cable”. Each space-separated term must occur somewhere in the same passage. Matching ignores case, preserves punctuation and accepts parts of words, so `connect` also matches `reconnecting`. Results follow source order. From the command line, use `--all-words` in place of `--exact`.
+
+Select **По описанию** to look for related wording or a misspelling in the same files. The first similarity query builds the TF-IDF index, and later queries reuse it. [Opening your notes](note-search.md)
 
 To compare time to a verified answer in TerryMok and your usual notes app, try the [four-task local trial](note-search-trial.md).
