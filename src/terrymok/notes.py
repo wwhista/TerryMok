@@ -10,6 +10,9 @@ from sklearn.metrics.pairwise import cosine_similarity
 from terrymok.features import build_features
 
 
+MAX_NOTE_BYTES = 2_000_000
+
+
 @dataclass(frozen=True)
 class Passage:
     path: Path
@@ -28,6 +31,61 @@ def passages(path, content):
             block.append(line)
 
 
+def read_note(path, budget):
+    with path.open("rb") as stream:
+        raw = stream.read(budget + 1)
+    if len(raw) > budget:
+        raise ValueError("Для одного поиска выберите до 2 МБ текста.")
+    try:
+        return raw.decode("utf-8-sig"), len(raw)
+    except UnicodeDecodeError:
+        raise ValueError(f"Сохраните файл в UTF-8: {path.name}") from None
+
+
+def source_view(hit, offset):
+    """Resolve the selected passage against the current on-disk note."""
+    content, _ = read_note(hit.path, MAX_NOTE_BYTES)
+    lines = content.splitlines()
+    start = hit.line - 1
+    expected = hit.text.split("\n")
+    if lines[start:start + len(expected)] != expected:
+        matches = [i for i, line in enumerate(lines)
+                   if line == expected[0] and lines[i:i + len(expected)] == expected]
+        if len(matches) != 1:
+            raise ValueError("Заметка изменилась. Выберите файл заново и повторите поиск.")
+        start = matches[0]
+    return "\n".join(lines), start + offset + 1
+
+
+def result_offset(hit, query, *, exact, all_words):
+    if exact:
+        text = hit.text.casefold()
+        return text.count("\n", 0, text.index(query.casefold()))
+    if all_words:
+        terms = query.casefold().split()
+        return next(i for i, line in enumerate(hit.text.casefold().split("\n"))
+                    if any(term in line for term in terms))
+    return 0
+
+
+def display_note(view, path, content, line):
+    from tkinter.scrolledtext import ScrolledText
+
+    view.title(f"{path.name} | Строка {line}")
+    view.geometry("780x540")
+    text = ScrolledText(view, wrap="word")
+    text.pack(fill="both", expand=True)
+    text.insert("1.0", content)
+    anchor = f"{line}.0"
+    text.tag_add("target", anchor, f"{anchor} lineend")
+    text.tag_configure("target", background="#ffe39b", foreground="#242018")
+    text.mark_set("insert", anchor)
+    text.configure(state="disabled")
+    text.after_idle(text.see, anchor)
+    text.focus_set()
+    view.bind("<Escape>", lambda _: view.destroy())
+
+
 class NoteSearch:
     def __init__(self, paths):
         self.passages = []
@@ -36,16 +94,8 @@ class NoteSearch:
             if path.suffix.lower() not in {".md", ".txt"}:
                 raise ValueError(f"Выберите файл .md или .txt: {path.name}")
             # Bound memory before reading or constructing character n-grams.
-            remaining = 2_000_000 - total
-            with path.open("rb") as stream:
-                raw = stream.read(remaining + 1)
-            total += len(raw)
-            if total > 2_000_000:
-                raise ValueError("Для одного поиска выберите до 2 МБ текста.")
-            try:
-                content = raw.decode("utf-8-sig")
-            except UnicodeDecodeError:
-                raise ValueError(f"Сохраните файл в UTF-8: {path.name}") from None
+            content, size = read_note(path, MAX_NOTE_BYTES - total)
+            total += size
             self.passages.extend(passages(path, content))
         if not self.passages:
             raise ValueError("В выбранных файлах нет текста.")
@@ -106,11 +156,33 @@ def window(*, exact=False, all_words=False):
             status.set(f"Файлов: {len(files)}. Фрагментов для поиска: {len(index.passages)}.")
             entry.focus_set()
 
-    def show(value):
+    buttons = []
+
+    def open_hit(hit, offset):
+        try:
+            content, line = source_view(hit, offset)
+        except (OSError, ValueError) as error:
+            messagebox.showerror("Не удалось открыть заметку", str(error), parent=root)
+            return
+        display_note(tk.Toplevel(root), hit.path, content, line)
+
+    def show(value, hits=()):
         output.configure(state="normal")
+        for button in buttons:
+            button.destroy()
+        buttons.clear()
         output.delete("1.0", "end")
         output.insert("1.0", value)
+        for hit in hits:
+            offset = result_offset(hit, entry.get(), exact=mode.get() == "exact",
+                                   all_words=mode.get() == "all_words")
+            button = ttk.Button(output, text=f"Открыть на строке {hit.line + offset}",
+                                command=lambda h=hit, n=offset: open_hit(h, n))
+            buttons.append(button)
+            output.window_create("end", window=button)
+            output.insert("end", f"  {hit.path}\n{hit.text}\n\n")
         output.configure(state="disabled")
+        output.yview_moveto(0)
 
     def find(*_):
         if index is None:
@@ -123,7 +195,7 @@ def window(*, exact=False, all_words=False):
         except ValueError as error:
             show(str(error))
             return
-        show(format_hits(hits))
+        show("" if hits else "Совпадений нет.", hits)
 
     ttk.Button(panel, text="Выбрать файлы", command=choose).pack(anchor="w")
     ttk.Label(panel, textvariable=status).pack(anchor="w", pady=6)
@@ -150,12 +222,14 @@ def format_hits(hits):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--query", help="Search files from the command line")
+    parser.add_argument("--open-result", type=int, choices=range(1, 6), metavar="N",
+                        help="Open result N (1 to 5) in the local note viewer")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--exact", action="store_true", help="Find a literal phrase, ignoring case")
     modes.add_argument("--all-words", action="store_true", help="Find every query term in any order")
     parser.add_argument("files", nargs="*", type=Path)
     args = parser.parse_args()
-    if args.query is None and not args.files:
+    if args.query is None and not args.files and args.open_result is None:
         window(exact=args.exact, all_words=args.all_words)
         return
     if args.query is None or not args.files:
@@ -163,6 +237,22 @@ def main():
     try:
         hits = NoteSearch(args.files).search(args.query, exact=args.exact, all_words=args.all_words)
         print(format_hits(hits))
+        if args.open_result is not None:
+            if args.open_result > len(hits):
+                parser.exit(1, f"Нет результата с номером {args.open_result}.\n")
+            hit = hits[args.open_result - 1]
+            offset = result_offset(hit, args.query, exact=args.exact, all_words=args.all_words)
+            content, line = source_view(hit, offset)
+            try:
+                import tkinter as tk
+            except ImportError:
+                parser.exit(1, "Для просмотра заметки нужен Tk.\n")
+            try:
+                view = tk.Tk()
+            except tk.TclError:
+                parser.exit(1, "Для просмотра заметки нужен графический сеанс с Tk.\n")
+            display_note(view, hit.path, content, line)
+            view.mainloop()
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
 

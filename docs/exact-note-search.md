@@ -11,3 +11,11 @@ Select **Все слова** when you remember several terms in a different orde
 Select **По описанию** to look for related wording or a misspelling in the same files. The first similarity query builds the TF-IDF index, and later queries reuse it. [Opening your notes](note-search.md)
 
 To compare time to a verified answer in TerryMok and your usual notes app, try the [four-task local trial](note-search-trial.md).
+
+## Open the source line
+
+Each desktop result has an **Открыть на строке** button. It opens the complete note in a read-only window and highlights the line. Exact search jumps to the first occurrence of the phrase. All-words search jumps to the first line containing any requested term in the matching passage. Similarity search highlights the start of the ranked passage. Press Escape to return to the results.
+
+The viewer reads the current file. If the passage moved, TerryMok looks for its text at a unique new location. If it changed or the new location is ambiguous, reload the notes and run the search again.
+
+From the command line, add `--open-result 2` to a search command to open the second result in the same viewer. This requires a graphical desktop with Tk.

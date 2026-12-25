@@ -77,3 +77,49 @@ def test_cli_accepts_all_words_and_rejects_mixed_modes(tmp_path, monkeypatch, ca
     with pytest.raises(SystemExit) as exc:
         notes.main()
     assert exc.value.code == 2
+
+
+@pytest.mark.parametrize(("query", "exact", "all_words", "line"), [
+    ("strasse", True, False, 4), ("USB E.42", False, True, 5),
+    ("unplug adapter", False, False, 3),
+])
+def test_open_result_on_correct_source_line(tmp_path, query, exact, all_words, line):
+    from terrymok.notes import result_offset, source_view
+
+    note = tmp_path / "ремонт USB.md"
+    original = "# Work\r\n\r\nUnplug adapter.\r\nStraße\r\nError E.42\r\nReconnect USB."
+    note.write_bytes(original.encode("utf-8-sig"))
+    hit = NoteSearch([note]).search(query, exact=exact, all_words=all_words)[0]
+    offset = result_offset(hit, query, exact=exact, all_words=all_words)
+    content, target = source_view(hit, offset)
+    assert target == line
+    assert content.splitlines() == original.splitlines()
+    note.write_bytes(("new line\r\n" + original).encode("utf-8-sig"))
+    assert source_view(hit, offset)[1] == line + 1
+
+
+def test_obsolete_results_cannot_open_an_unrelated_line(tmp_path):
+    from terrymok.notes import source_view
+
+    note = tmp_path / "fix.txt"
+    note.write_text("Restart router.")
+    hit = NoteSearch([note]).search("router", exact=True)[0]
+    for replacement in ["Different note.", "Changed.\nRestart router.\nRestart router."]:
+        note.write_text(replacement)
+        with pytest.raises(ValueError, match="Заметка изменилась"):
+            source_view(hit, 0)
+    note.unlink()
+    with pytest.raises(FileNotFoundError):
+        source_view(hit, 0)
+
+
+def test_cli_open_missing_result_exits_before_launching_viewer(tmp_path, monkeypatch, capsys):
+    from terrymok import notes
+
+    note = tmp_path / "usb.md"
+    note.write_text("Reconnect USB.")
+    monkeypatch.setattr("sys.argv", ["notes", "--query", "USB", "--open-result", "2", str(note)])
+    with pytest.raises(SystemExit) as exc:
+        notes.main()
+    assert exc.value.code == 1
+    assert "Нет результата с номером 2" in capsys.readouterr().err
